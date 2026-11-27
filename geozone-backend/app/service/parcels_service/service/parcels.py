@@ -48,20 +48,32 @@ class ParcelsService:
 
         return parcelId
 
-    async def get_parcel_metrics(self,parcel_id:str) -> ParcelOverlayRow:
+    async def get_parcel_metrics_and_facts(self,parcel_id:str) -> ParcelOverlayRow:
+
+        """
+        Based on the parcel_id gather the corresponding metrics for that parcel. Return in
+        JSON format.
+        """
 
         # step 1: grab the parcel by the
         parcelID = await self.get_parcel_by_id(parcel_id=parcel_id)
 
         #step 2: grab zoning,heights, historic,and parking metrics compare them with parcel coorindates
-        metric = await self.__repo.get_parcel_metric(parcel_id=parcelID)
+        metric = await self.__repo.get_parcel_information(parcel_id=parcelID)
 
         # step 3: transform result into correct data format
         if metric is None:
             raise ValueError(f"{parcel_id} metric could not be compunded!")
 
         # loop over result and transform
-        return metric
+        return ParcelOverlayRow(
+            id=metric.parcel_id,
+            zone_code=metric.zone_code,
+            lot_area=metric.lot_area,
+            height_district=metric.height_district,
+            historic_district=metric.historic_district,
+            parking_district=metric.parking_district
+        )
 
 
         

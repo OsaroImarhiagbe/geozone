@@ -2,6 +2,8 @@ from pydantic import BaseModel
 from typing import Literal,Optional,Annotated
 from pydantic import BaseModel,Field, ConfigDict
 
+from datetime import datetime
+
 ParcelIdStr = Annotated[str, Field(pattern=r"^\d{3}\.\d{2}-\d{2}-\d{2}(?:\.\d+)?$")]
 
 
@@ -90,14 +92,54 @@ class ParcelResponse(BaseModel):
     data: ParcelFeatureCollection
 
 
-class ParcelOverlayRow(BaseModel):
+class ParcelMetadata(BaseModel):
     """One row returned by the parcel + overlay lookup query."""
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: int                              # p.id (never null: it's the WHERE key)
+    parcel_id: int                              # p.id (never null: it's the WHERE key)
     zone_code: str | None = None         # p.zone_code
-    lot_area: float | None = None        # ST_Area(p.geom)
+    address: str | None = None
+    lot_area_sqft: float | None = None        # ST_Area(p.geom)
     height_district: str | None = None   # hd.name, NULL if no intersecting polygon
     historic_district: str | None = None # hist.name, NULL if no intersecting polygon
     parking_district: str | None = None  # pk.name, NULL if no intersecting polygon
+
+
+# --------------------------------------------------------------------------
+# Computed facts (built by context_builder, never written by the LLM)
+# --------------------------------------------------------------------------
+class RezoningInfo(BaseModel):
+    ordinance_number: int
+    adopted_date: datetime | None = None
+    from_zone: str | None = None
+    to_zone: str | None = None
+    has_proffer: bool = False
+
+
+class OverlayMatch(BaseModel):
+    layer: Literal["height", "historic", "parking", "paid_parking"]
+    name: str | None = None
+    overlap_pct: float | None = Field(None, ge=0, le=100)
+class ParcelFacts(BaseModel):
+    parcel_id: int
+    address: str | None = None
+    zone_code: str | None = None
+    zone_description: str | None = None
+    lot_area_sqft: float | None = None
+    overlays: list[OverlayMatch] = Field(default_factory=list)
+    rezoning: RezoningInfo | None = None
+
+
+# class RezoningInfo(BaseModel):
+#     ordinance_number: int
+#     adopted_date: date | None = None
+#     from_zone: str | None = None
+#     to_zone: str | None = None
+#     has_proffer: bool = False
+
+
+# class OverlayMatch(BaseModel):
+#     layer: Literal["height", "historic", "parking", "paid_parking"]
+#     name: str | None = None
+#     overlap_pct: float | None = Field(None, ge=0, le=100)  # share of parcel covered

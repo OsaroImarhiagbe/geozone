@@ -1,23 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status, Query
-from typing import Annotated
+from fastapi import APIRouter, Depends, HTTPException, status
 
 
-from app.service.analysis_service.service.analysis import AnalysisService
-from app.service.analysis_service.api.dependencies.dependencies import get_auth_analysis_service
 
-from fastapi import APIRouter, Depends, HTTPException
-from app.service.analysis_service.schemas.analysis_schema import (AnalysisRequest, GenerateRequest, GenerateResponse)
+from app.service.analysis_service.api.dependencies.dependencies import get_analysis_service_dependency
 
-# app/api/v1/analysis.py
+from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest
+
+
 from functools import lru_cache
 
-from fastapi import APIRouter, Depends, HTTPException
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.ai.config import AIConfig
-from app.ai.llm_client import LLMClient
-from app.service.analysis_service.schemas.analysis_schema import (AnalysisRequest, AnalysisResponse, ErrorResponse)
+# from app.ai.config import AIConfig
+# from app.ai.llm_client import LLMClient
+from app.service.analysis_service.schemas.analysis_schema import (AnalysisRequest, AnalysisResponse)
 
 
 router = APIRouter(tags=["analysis"])
@@ -37,14 +32,14 @@ router = APIRouter(tags=["analysis"])
 # To Do: Finish out refresh token endpoint and register user endpoint
 
 # filter_query: Annotated[ParcelQuery, Query()]
-get_analysis_service_dependency = Annotated[AnalysisService, Depends(get_auth_analysis_service)]
+
 
 @router.post('/parcels')
 async def generate_analysis(
     request:AnalysisRequest,
     analysis_service: get_analysis_service_dependency):
     """
-    Endpoint is getting parcels zones based on bounding area
+    Analysis Parcels Endpoint, generates an AI analysis for the given parcel.
     """
     try:
       # send parcel_id to analysis service
@@ -66,30 +61,30 @@ async def generate_analysis(
           detail="Internal Server Error"
        )
 
-@router.post("/parcels/{parcel_id}/analysis",response_model=AnalysisResponse,responses={404: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},)
-async def analyze_parcel(
-    parcel_id: int,
-    body: AnalysisRequest | None = None,
-    _user=Depends(get_current_user),  # auth gate; analysis itself is not user-scoped
-    service: AnalysisService = Depends(get_analysis_service),
-) -> AnalysisResponse:
-    persona = (body or AnalysisRequest()).persona
+# @router.post("/parcels/{parcel_id}/analysis",response_model=AnalysisResponse,responses={404: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},)
+# async def analyze_parcel(
+#     parcel_id: int,
+#     body: AnalysisRequest | None = None,
+#     _user=Depends(get_current_user),  # auth gate; analysis itself is not user-scoped
+#     service: AnalysisService = Depends(get_analysis_service),
+# ) -> AnalysisResponse:
+#     persona = (body or AnalysisRequest()).persona
 
-    try:
-        result = await service.analyze(parcel_id, persona)
-    except AnalysisGenerationError:
-        raise HTTPException(
-            status_code=502,
-            detail={
-                "error": "llm_unavailable",
-                "message": "The analysis service is temporarily unavailable. Try again shortly.",
-                "retry_after": 30,
-            },
-        )
+#     try:
+#         result = await service.analyze(parcel_id, persona)
+#     except AnalysisGenerationError:
+#         raise HTTPException(
+#             status_code=502,
+#             detail={
+#                 "error": "llm_unavailable",
+#                 "message": "The analysis service is temporarily unavailable. Try again shortly.",
+#                 "retry_after": 30,
+#             },
+#         )
 
-    if result is None:
-        raise HTTPException(
-            status_code=404,
-            detail={"error": "parcel_not_found", "message": "Parcel not found."},
-        )
-    return result
+#     if result is None:
+#         raise HTTPException(
+#             status_code=404,
+#             detail={"error": "parcel_not_found", "message": "Parcel not found."},
+#         )
+#     return result
