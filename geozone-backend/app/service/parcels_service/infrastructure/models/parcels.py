@@ -1,88 +1,248 @@
 from datetime import datetime
 from uuid import UUID
-from sqlalchemy import DateTime, String, func, Float, text
+from sqlalchemy import DateTime, String, func, Float, text, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 from geoalchemy2 import Geometry
 from app.infrastructure.db.base_models.base import Base
 
+from app.core.config import Settings
+
+settings = Settings()
 
 class Parcels(Base):
 
     __tablename__ = "parcels"
-    parcel_id:Mapped[UUID] = mapped_column( primary_key=True, index=True,unique=True,server_default=text("gen_random_uuid()"),doc="parcel id",comment="Id of parcel")
 
-    ogc_fid:Mapped[int] = mapped_column(comment="ogc fid")
+    parcel_id:Mapped[UUID] = mapped_column(
+        primary_key=True,
+        index=True,
+        server_default=text("gen_random_uuid()"),
+        doc="parcel id",
+        comment="Id of parcel"
+    )
 
-    objectid:Mapped[int] = mapped_column(comment="object id")
+    ogc_fid:Mapped[int] = mapped_column(
+        Integer,
+        nullable=True,
+        doc="ogc fid ",
+        comment="ogc fid"
+    )
 
-    parceltype:Mapped[str] = mapped_column(String(100),unique=False,nullable=True, comment="parcel type")
+    objectid:Mapped[int] = mapped_column(
+        comment="object id"
+    )
 
-    pid:Mapped[str] = mapped_column(String(100),unique=True,nullable=True,comment="parcel id",)
+    parceltype:Mapped[str] = mapped_column(
+        String(100),
+        unique=False,
+        nullable=True, 
+        comment="parcel type"
+    )
 
-    map:Mapped[str] = mapped_column(String(100),nullable=True, comment="map")
+    pid:Mapped[str] = mapped_column(
+        String(100),
+        unique=True,
+        nullable=True,
+        comment="parcel id",
+    )
 
-    block:Mapped[str] = mapped_column(String(100),nullable=True,unique=False, comment="block")
+    map:Mapped[str] = mapped_column(
+        String(100),
+        nullable=True, 
+        comment="map"
+    )
 
-    lot_gis:Mapped[str] = mapped_column( String(100),unique=False,nullable=True, comment="parcel lot gis")
+    block:Mapped[str] = mapped_column(
+        String(100),
+        nullable=True,
+        unique=False, 
+        comment="block")
 
-    lot_re:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="parcel lot")
+    lot_gis:Mapped[str] = mapped_column(
+        String(100),
+        unique=False,
+        nullable=True, 
+        comment="parcel lot gis")
 
-    account_number:Mapped[str] = mapped_column(String(100),unique=False,nullable=True,comment="parcel account number") 
+    lot_re:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="parcel lot")
 
-    address:Mapped[str] = mapped_column(String(100),unique=False,nullable=True, comment="address")
+    account_number:Mapped[str] = mapped_column(
+        String(100),
+        unique=False,
+        nullable=True,
+        comment="parcel account number") 
 
-    st_num:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="parcel st num")
+    address:Mapped[str] = mapped_column(
+        String(100),
+        unique=False,
+        nullable=True, 
+        comment="address")
 
-    st_alpha:Mapped[str] = mapped_column(String(100),unique=False,nullable=True, comment="st_aplha")
+    st_num:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="parcel st num")
 
-    st_name:Mapped[str] = mapped_column(String(100), unique=False, nullable=True, comment="st_name")
+    st_alpha:Mapped[str] = mapped_column(
+        String(100),
+        unique=False,
+        nullable=True, 
+        comment="st_aplha")
 
-    st_type:Mapped[str] = mapped_column(String(100), unique=False, nullable=True, comment="st_type")
+    st_name:Mapped[str] = mapped_column(
+        String(100), 
+        unique=False, 
+        nullable=True, 
+        comment="st_name")
 
-    unit:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="unit")
+    st_type:Mapped[str] = mapped_column(
+        String(100), 
+        unique=False, 
+        nullable=True, 
+        comment="st_type")
 
-    plat:Mapped[str] = mapped_column(String(100), unique=False, nullable=True,comment="plat")
+    unit:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="unit")
 
-    legal_lot:Mapped[str] = mapped_column(String(100),unique=False,nullable=True, comment="legal lot")
+    plat:Mapped[str] = mapped_column(
+        String(100), 
+        unique=False, 
+        nullable=True,
+        comment="plat")
 
-    status:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="status")
+    legal_lot:Mapped[str] = mapped_column(
+        String(100),
+        unique=False,
+        nullable=True, 
+        comment="legal lot")
 
-    land_code:Mapped[str] = mapped_column(String(100),unique=False, nullable=True,comment="land code")
+    status:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="status")
 
-    land_desc:Mapped[str] = mapped_column(String(100),nullable=True,comment="Description of land")
+    land_code:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True,
+        comment="land code")
 
-    prp_name:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="prp name")
+    land_desc:Mapped[str] = mapped_column(
+        String(100),
+        nullable=True,
+        comment="Description of land")
 
-    zone_code:Mapped[str] = mapped_column(String(30),nullable=True,comment="zoning code")
+    prp_name:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="prp name")
 
-    neighborho:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="neighborhood")
+    zone_code:Mapped[str] = mapped_column(
+        String(30),
+        nullable=True,
+        comment="zoning code")
 
-    land_sf:Mapped[float] = mapped_column(Float,nullable=True,comment="Land Sf")
+    neighborho:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="neighborhood")
 
-    own_name:Mapped[str] = mapped_column(String(100),unique=False, nullable=True,comment="owner name")
+    land_sf:Mapped[float] = mapped_column(
+        Float,
+        nullable=True,
+        comment="Land Sf")
 
-    owner_name_2:Mapped[str] = mapped_column(String(100),unique=False, nullable=True,comment="owner name version 2")
+    own_name:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True,
+        comment="owner name")
 
-    own_add:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="owner address")
+    owner_name_2:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True,
+        comment="owner name version 2")
 
-    own_add_2:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="owner address version 2")
+    own_add:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="owner address")
 
-    own_city:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="owner city")
+    own_add_2:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="owner address version 2")
 
-    own_stat:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="owner stat")
+    own_city:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="owner city")
 
-    own_zip:Mapped[str] = mapped_column(String(100),unique=False, nullable=True, comment="owner zip")
+    own_stat:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="owner stat")
 
-    instrument:Mapped[str] = mapped_column(String(100),unique=False, nullable=True,comment="instrument")
+    own_zip:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True, 
+        comment="owner zip")
 
-    geometry:Mapped[Geometry] = mapped_column(Geometry(geometry_type="MULTIPOLYGON", srid=4326),comment="polygon geometry")
+    instrument:Mapped[str] = mapped_column(
+        String(100),
+        unique=False, 
+        nullable=True,
+        comment="instrument")
 
-    shape_area:Mapped[float] = mapped_column(Float, unique=False, nullable=True,comment="shape area")
+    geometry:Mapped[Geometry] = mapped_column(
+        Geometry(geometry_type="MULTIPOLYGON", srid=settings.srid),
+        comment="polygon geometry")
 
-    shape_length:Mapped[float] = mapped_column(Float, unique=False, nullable=True,comment="shape length")
+    shape_area:Mapped[float] = mapped_column(
+        Float, 
+        unique=False, 
+        nullable=True,
+        comment="shape area")
 
-    created_at:Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),doc="Create At",comment="When the user was first created")
+    shape_length:Mapped[float] = mapped_column(
+        Float, 
+        unique=False, 
+        nullable=True,
+        comment="shape length")
 
-    updated_at:Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now(),server_onupdate=func.now(),doc="Updated At",comment="When the user was updated")
-    
-    last_synced:Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now(),server_onupdate=func.now(),doc="Last Login",comment="User's last login attempt")
+    created_at:Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), 
+        server_default=func.now(),
+        doc="Create At",
+        comment="When the user was first created")
+
+    updated_at:Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        server_onupdate=func.now(),
+        doc="Updated At",
+        comment="When the user was updated")
+
+    last_synced:Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        server_onupdate=func.now(),
+        doc="Last Login",
+        comment="User's last login attempt")

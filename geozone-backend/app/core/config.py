@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     api_v1_str: str = "/api/v1"
     project_name: str = "GeoZone"
 
+    srid: int = 4326
+
     # Security settings
     secret_key: SecretStr
 

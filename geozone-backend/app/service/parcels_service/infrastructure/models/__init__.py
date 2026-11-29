@@ -1,0 +1,6 @@
+from app.service.parcels_service.infrastructure.models.parcels import Parcels
+from app.service.auth_service.infrastructure.models.users import Users
+from app.service.parcels_service.infrastructure.models.zoning_map_amendments import ZoningMapAmendment
+from app.service.parcels_service.infrastructure.models.heights_districts import HeightDistrict
+from app.service.parcels_service.infrastructure.models.historic_district import HistoricDistrict
+from app.service.parcels_service.infrastructure.models.zoning_land_use_codes import ZoningLandUseCode
