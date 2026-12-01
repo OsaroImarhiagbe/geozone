@@ -8,7 +8,8 @@ from sqlalchemy import (
     Float, 
     String,
     func,
-    DateTime
+    DateTime,
+    Integer
 )
 
 from uuid import UUID
@@ -36,18 +37,29 @@ class HeightDistrict(Base):
     id: Mapped[UUID] = mapped_column(
         primary_key=True,
         index=True,
-        doc="id of the height district",
         server_default=text("gen_random_uuid()"),
+        doc="id of the height district",
         comment="id of the height district"
+    )
+    fid:Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        doc="fid of the heights district",
+        comment="fid of the heights district"
+
     )
 
     height_dis: Mapped[str] = mapped_column(
         String(64),
-        nullable=True
+        nullable=True,
+        doc="height district name",
+        comment="height district name"
     )
     comments: Mapped[str] = mapped_column(
         String(100), 
-        nullable=True
+        nullable=True,
+        doc="comments of the historic district",
+        comment="comments of the historic district"
     )
 
     # Carried over from the source file. These are in the SOURCE data's units,
@@ -66,7 +78,7 @@ class HeightDistrict(Base):
     # spatial_index=True (the default) creates the GiST index.
     geometry: Mapped[Geometry] = mapped_column(
         Geometry(geometry_type="MULTIPOLYGON", srid=settings.srid, spatial_index=True),
-        nullable=False,
+        comment="heights district polygon geometry"
     )
     create_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

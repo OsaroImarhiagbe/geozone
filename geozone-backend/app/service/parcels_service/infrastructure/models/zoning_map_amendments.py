@@ -29,6 +29,7 @@ class ZoningMapAmendment(Base):
     id: Mapped[UUID] = mapped_column(
         primary_key=True,
         index=True,
+        nullable=False,
         server_default=text("gen_random_uuid()"),
         doc="id of the zoning map amendement",
         comment="id of the zoning map amendment"
@@ -36,7 +37,8 @@ class ZoningMapAmendment(Base):
 
     ordinance_number: Mapped[int] = mapped_column(
         Integer, 
-        nullable=False, 
+        nullable=True, 
+        unique=True,
         index=True,
         doc="ordinance number of the zone",
         comment="ordinance number of the zone"
@@ -51,7 +53,7 @@ class ZoningMapAmendment(Base):
     )
 
     # Tax map / parcel number or address text, as written in the appendix
-    property_description: Mapped[str] = mapped_column(
+    property: Mapped[str] = mapped_column(
         String(100), 
         nullable=True,
         doc="zone description",
@@ -72,13 +74,6 @@ class ZoningMapAmendment(Base):
         comment="what the zone code was changed to"
     )
 
-    # True when the appendix entry says "with proffer". Drives the PROFFER flag
-    # in the AI context builder.
-    # has_proffer: Mapped[bool] = mapped_column(
-    #     Boolean, 
-    #     nullable=False, 
-    #     server_default=False
-    # )
 
     create_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.service.auth_service.infrastructure.models.users_table import Auth_Credentials
+from app.service.auth_service.infrastructure.models.users import Users
 
 
 class AuthRepositories:
@@ -18,13 +18,13 @@ class AuthRepositories:
 
         ## Look into what would happened if query based of email( like if email has an index)
         response = await self.__db.execute(select(
-             Auth_Credentials.user_id,
-             Auth_Credentials.email,
-             Auth_Credentials.hashed_password,
-             Auth_Credentials.email_verified,
-             Auth_Credentials.role
+             Users.user_id,
+             Users.email,
+             Users.hashed_password,
+             Users.email_verified,
+             Users.role
              )
-             .where(Auth_Credentials.email == email))
+             .where(Users.email == email))
         
      
         user = response.scalar_one_or_none()
@@ -44,7 +44,7 @@ class AuthRepositories:
         """
 
 
-        new_user = Auth_Credentials(email=email, hashed_password=hashed_password)
+        new_user = Users(email=email, hashed_password=hashed_password)
         self.__db.add(new_user)
         await self.__db.commit()
         await self.__db.refresh(new_user)

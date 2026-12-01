@@ -5,12 +5,17 @@ from sqlalchemy import (
     String, 
     func, 
     Float,
-    text
+    text,
+    Integer,
+    ForeignKey
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from geoalchemy2 import Geometry
 from app.infrastructure.db.base_models.base import Base
 
+from app.core.config import Settings
+
+settings = Settings()
 
 class Zoning(Base):
 
@@ -23,33 +28,50 @@ class Zoning(Base):
         doc="id of the zoning",
         comment="id of the zoning"
     )
-
+    fid:Mapped[int] = mapped_column(
+        Integer,
+        nullable=True,
+        doc="fid of the zone",
+        comment="fid of the zone"
+    )
     ordinance:Mapped[int] = mapped_column(
+        ForeignKey("zoning_map_amendments.ordinance_number"),
         nullable=True,
         unique=False,
-        comment="ordinance number of zone")
+        doc="ordinance number of the zone",
+        comment="ordinance number of the zone"
+    )
 
-    instrument:Mapped[str] = mapped_column(
+    zone_code:Mapped[str] = mapped_column(
         String(100),
-        unique=False, 
         nullable=True,
-        comment="instrument")
-
-    geometry:Mapped[Geometry] = mapped_column(
-        Geometry(geometry_type="MULTIPOLYGON", srid=4326),
-        comment="polygon geometry")
+        doc="zone code",
+        comment="zone code"
+    )
+    amendment:Mapped[str] = mapped_column(
+        String(100),
+        nullable=True,
+        doc="amendment for the zone",
+        comment="amendemnt for the zone"
+    )
 
     shape_area:Mapped[float] = mapped_column(
         Float, 
-        unique=False, 
         nullable=True,
-        comment="shape area")
+        doc="polygon shape area",
+        comment="polygon shape area")
 
     shape_length:Mapped[float] = mapped_column(
         Float, 
-        unique=False, 
         nullable=True,
-        comment="shape length")
+        doc="polygon shape length",
+        comment="polygon shape length"
+    )
+    geometry:Mapped[Geometry] = mapped_column(
+            Geometry(geometry_type="MULTIPOLYGON", srid=settings.srid),
+            doc="polygon geometry",
+            comment="polygon geometry"
+    )
 
     created_at:Mapped[datetime] = mapped_column(
         DateTime(timezone=True), 
@@ -68,5 +90,5 @@ class Zoning(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         server_onupdate=func.now(),
-        doc="Last Login",
-        comment="User's last login attempt")
+        doc="Last synced data",
+        comment="last synced data")

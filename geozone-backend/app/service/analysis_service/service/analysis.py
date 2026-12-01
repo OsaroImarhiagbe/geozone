@@ -8,7 +8,7 @@ from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest
 
 
 import logging
-from datetime import datetime, timezone
+
 
 from uuid import UUID
 
@@ -17,15 +17,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.service.analysis_service.infrastructure.analysis_dal.postgresql.analysis_dal import AnalysisRepository
 from app.service.analysis_service.schemas.analysis_schema import (
-    AnalysisContent,
-    AnalysisMeta,
     AnalysisResponse,
-    DataFreshness,
     Flag,
     ParcelFacts,
-    Persona,
 )
-from app.ai.validator import ground_content
+
+import json
+from collections import Counter
+
+
+# from app.ai.validator import ground_content
 
 logger = logging.getLogger(__name__)
 
@@ -94,28 +95,24 @@ ASSUMPTIONS to verify against your schema (marked TODO below):
   - overlay layer tables and their name columns (see LAYER_TABLES)
   - all geometries share one SRID
 """
-import json
-from collections import Counter
 
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.schemas import Flag, OverlayMatch, ParcelFacts, RezoningInfo
+# from app.ai.schemas import Flag, OverlayMatch, ParcelFacts, RezoningInfo
 
-# Ignore sliver overlaps from boundary noise (percent of the parcel's area)
-MIN_OVERLAP_PCT = 1.0
+# # Ignore sliver overlaps from boundary noise (percent of the parcel's area)
+# MIN_OVERLAP_PCT = 1.0
 
-# EPSG:2283 = NAD83 / Virginia North (ftUS). ST_Area on it returns square feet.
-AREA_SRID = 2283
+# # EPSG:2283 = NAD83 / Virginia North (ftUS). ST_Area on it returns square feet.
+# AREA_SRID = 2283
 
-# layer key -> (table, name column). Hard-coded whitelist: these values are
-# interpolated into SQL, so they must never come from user input.
-LAYER_TABLES: dict[str, tuple[str, str]] = {
-    "height": ("height_districts", "district"),  # TODO confirm column name
-    "historic": ("historic_districts", "name"),  # TODO confirm column name
-    "parking": ("parking_districts", "name"),  # TODO confirm column name
-    "paid_parking": ("paid_parking_zones", "name"),  # TODO confirm column name
-}
+# # layer key -> (table, name column). Hard-coded whitelist: these values are
+# # interpolated into SQL, so they must never come from user input.
+# LAYER_TABLES: dict[str, tuple[str, str]] = {
+#     "height": ("height_districts", "district"),  # TODO confirm column name
+#     "historic": ("historic_districts", "name"),  # TODO confirm column name
+#     "parking": ("parking_districts", "name"),  # TODO confirm column name
+#     "paid_parking": ("paid_parking_zones", "name"),  # TODO confirm column name
+# }
 
 
 
@@ -126,94 +123,94 @@ LAYER_TABLES: dict[str, tuple[str, str]] = {
 
 
 
-def build_flags(facts: ParcelFacts) -> list[Flag]:
-    """
-    Deterministic warnings. These are shown to the user even if the LLM call
-    fails or the model forgets to mention them. NO_ORDINANCE_TEXT is added by
-    the service when retrieval returns nothing, not here.
-    """
-    flags: list[Flag] = []
+# def build_flags(facts: ParcelFacts) -> list[Flag]:
+#     """
+#     Deterministic warnings. These are shown to the user even if the LLM call
+#     fails or the model forgets to mention them. NO_ORDINANCE_TEXT is added by
+#     the service when retrieval returns nothing, not here.
+#     """
+#     flags: list[Flag] = []
 
-    if facts.rezoning and facts.rezoning.has_proffer:
-        flags.append(
-            Flag(
-                code="PROFFER",
-                severity="warning",
-                message=(
-                    "This parcel was rezoned with proffers. Additional binding conditions "
-                    "may apply that are not part of the base zone rules."
-                ),
-            )
-        )
+#     if facts.rezoning and facts.rezoning.has_proffer:
+#         flags.append(
+#             Flag(
+#                 code="PROFFER",
+#                 severity="warning",
+#                 message=(
+#                     "This parcel was rezoned with proffers. Additional binding conditions "
+#                     "may apply that are not part of the base zone rules."
+#                 ),
+#             )
+#         )
 
-    if facts.zone_code and facts.zone_code.upper().startswith("CDD"):
-        flags.append(
-            Flag(
-                code="CDD",
-                severity="warning",
-                message=(
-                    "This parcel is in a Coordinated Development District. Site-specific "
-                    "approvals may override or add to the standard zone rules."
-                ),
-            )
-        )
+#     if facts.zone_code and facts.zone_code.upper().startswith("CDD"):
+#         flags.append(
+#             Flag(
+#                 code="CDD",
+#                 severity="warning",
+#                 message=(
+#                     "This parcel is in a Coordinated Development District. Site-specific "
+#                     "approvals may override or add to the standard zone rules."
+#                 ),
+#             )
+#         )
 
-    if any(o.layer == "historic" for o in facts.overlays):
-        flags.append(
-            Flag(
-                code="HISTORIC_DISTRICT",
-                severity="warning",
-                message=(
-                    "This parcel is in a historic district. Exterior changes may require "
-                    "design review before permitting."
-                ),
-            )
-        )
+#     if any(o.layer == "historic" for o in facts.overlays):
+#         flags.append(
+#             Flag(
+#                 code="HISTORIC_DISTRICT",
+#                 severity="warning",
+#                 message=(
+#                     "This parcel is in a historic district. Exterior changes may require "
+#                     "design review before permitting."
+#                 ),
+#             )
+#         )
 
-    counts = Counter(o.layer for o in facts.overlays)
-    multi = sorted(layer for layer, n in counts.items() if n > 1)
-    if multi:
-        flags.append(
-            Flag(
-                code="MULTI_DISTRICT",
-                severity="info",
-                message=(
-                    "This parcel spans more than one district in: "
-                    + ", ".join(multi)
-                    + ". Rules from each may apply."
-                ),
-            )
-        )
+#     counts = Counter(o.layer for o in facts.overlays)
+#     multi = sorted(layer for layer, n in counts.items() if n > 1)
+#     if multi:
+#         flags.append(
+#             Flag(
+#                 code="MULTI_DISTRICT",
+#                 severity="info",
+#                 message=(
+#                     "This parcel spans more than one district in: "
+#                     + ", ".join(multi)
+#                     + ". Rules from each may apply."
+#                 ),
+#             )
+#         )
 
-    return flags
-
-
-def render_prompt_context(facts: ParcelFacts, flags: list[Flag]) -> str:
-    """
-    Serialize facts + flags into the block that goes into the LLM prompt.
-    The wrapper text tells the model these values are authoritative.
-    """
-    payload = {
-        "parcel_facts": facts.model_dump(mode="json"),
-        "system_flags": [f.model_dump(mode="json") for f in flags],
-    }
-    return (
-        "The following parcel facts were computed from city GIS data. They are "
-        "authoritative. Do not change, recompute, or contradict them; explain them "
-        "using only the ordinance excerpts provided.\n\n"
-        + json.dumps(payload, indent=2, default=str)
-    )
+#     return flags
 
 
-async def build_analysis_context(
-    session: AsyncSession, parcel_id: int
-) -> tuple[ParcelFacts, list[Flag], str] | None:
-    """Convenience entry point for the service: facts, flags, and prompt block."""
-    facts = await build_parcel_facts(session, parcel_id)
-    if facts is None:
-        return None
-    flags = build_flags(facts)
-    return facts, flags, render_prompt_context(facts, flags)
+# def render_prompt_context(facts: ParcelFacts, flags: list[Flag]) -> str:
+#     """
+#     Serialize facts + flags into the block that goes into the LLM prompt.
+#     The wrapper text tells the model these values are authoritative.
+#     """
+#     payload = {
+#         "parcel_facts": facts.model_dump(mode="json"),
+#         "system_flags": [f.model_dump(mode="json") for f in flags],
+#     }
+#     return (
+#         "The following parcel facts were computed from city GIS data. They are "
+#         "authoritative. Do not change, recompute, or contradict them; explain them "
+#         "using only the ordinance excerpts provided.\n\n"
+#         + json.dumps(payload, indent=2, default=str)
+#     )
+
+
+# async def build_analysis_context(
+#     session: AsyncSession, parcel_id: int
+# ) -> tuple[ParcelFacts, list[Flag], str] | None:
+#     """Convenience entry point for the service: facts, flags, and prompt block."""
+#     facts = await build_parcel_facts(session, parcel_id)
+#     if facts is None:
+#         return None
+#     flags = build_flags(facts)
+#     return facts, flags, render_prompt_context(facts, flags)
 
     
     # async def analyze(self, parcel_id: int, persona: Persona) -> AnalysisResponse | None:

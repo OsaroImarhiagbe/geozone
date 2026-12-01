@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from typing import Annotated
 from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery, ParcelResponse)
 from app.service.parcels_service.service.parcels import ParcelsService
-from app.service.parcels_service.service.dependencies import get_anon_parcels_service
+from app.service.parcels_service.api.dependencies.dependencies import get_anon_parcels_service
 
 
 router = APIRouter(tags=["parcels"])

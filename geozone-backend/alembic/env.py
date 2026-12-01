@@ -14,7 +14,8 @@ from app.service.parcels_service.infrastructure.models import (
     HistoricDistrict,
     HeightDistrict,
     ZoningMapAmendment,
-    ZoningLandUseCode
+    ZoningLandUseCode,
+    Zoning
 )
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

@@ -1,13 +1,13 @@
 # services/llm_gateway/infrastructure/anthropic_adapter.py
 from anthropic import AsyncAnthropic
-from app.service.analysis_service.schemas.analysis_schema import (GenerateRequest,GenerateResponse,TokenUsage)
+# from app.service.analysis_service.schemas.analysis_schema import (GenerateRequest,GenerateResponse,TokenUsage)
 
 
 class AnthropicAdapter:
     def __init__(self):
-        self.client = AsyncAnthropic(api_key=api_key)
+        self.client = AsyncAnthropic(api_key=None)
 
-    async def generate(self, request: GenerateRequest) -> GenerateResponse:
+    async def generate(self, request):
         model = request.model or "claude-sonnet-4-6"
 
         system_prompt = next(
@@ -32,15 +32,15 @@ class AnthropicAdapter:
             block.text for block in response.content if block.type == "text"
         )
 
-        return GenerateResponse(
-            text=text,
-            provider="anthropic",
-            model=model,
-            usage=TokenUsage(
-                input_tokens=response.usage.input_tokens,
-                output_tokens=response.usage.output_tokens,
-            ),
-        )
+        # return GenerateResponse(
+        #     text=text,
+        #     provider="anthropic",
+        #     model=model,
+        #     usage=TokenUsage(
+        #         input_tokens=response.usage.input_tokens,
+        #         output_tokens=response.usage.output_tokens,
+        #     ),
+        # )
 
 # app/ai/context_builder.py
 """
@@ -63,7 +63,7 @@ from collections import Counter
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ai.schemas import Flag, OverlayMatch, ParcelFacts, RezoningInfo
+# from app.ai.schemas import Flag, OverlayMatch, ParcelFacts, RezoningInfo
 
 # Ignore sliver overlaps from boundary noise (percent of the parcel's area)
 MIN_OVERLAP_PCT = 1.0
@@ -130,7 +130,7 @@ def _overlay_sql(table: str, name_col: str):
 
 async def build_parcel_facts(
     session: AsyncSession, parcel_id: int
-) -> ParcelFacts | None:
+):
     """Return computed facts for a parcel, or None if the parcel doesn't exist."""
     parcel = (
         (await session.execute(PARCEL_SQL, {"parcel_id": parcel_id}))
@@ -144,7 +144,7 @@ async def build_parcel_facts(
         (await session.execute(ZONE_SQL, {"parcel_id": parcel_id})).mappings().first()
     )
 
-    overlays: list[OverlayMatch] = []
+    overlays: list[None] = []
     for layer, (table, name_col) in LAYER_TABLES.items():
         rows = (
             (
@@ -159,96 +159,100 @@ async def build_parcel_facts(
             pct = float(r["overlap_pct"] or 0)
             if pct < MIN_OVERLAP_PCT:
                 continue
-            overlays.append(
-                OverlayMatch(layer=layer, name=r["name"], overlap_pct=round(min(pct, 100.0), 1))
-            )
+            # overlays.append(
+            #     OverlayMatch(layer=layer, name=r["name"], overlap_pct=round(min(pct, 100.0), 1))
+            # )
 
     rezoning = None
-    if zone and zone["ordinance_number"] is not None:
-        rezoning = RezoningInfo(
-            ordinance_number=zone["ordinance_number"],
-            adopted_date=zone["adopted_date"],
-            from_zone=zone["from_zone"],
-            to_zone=zone["to_zone"],
-            has_proffer=zone["has_proffer"],
-        )
+    # if zone and zone["ordinance_number"] is not None:
+    #     rezoning = RezoningInfo(
+    #         ordinance_number=zone["ordinance_number"],
+    #         adopted_date=zone["adopted_date"],
+    #         from_zone=zone["from_zone"],
+    #         to_zone=zone["to_zone"],
+    #         has_proffer=zone["has_proffer"],
+    #     )
 
-    return ParcelFacts(
-        parcel_id=parcel["parcel_id"],
-        address=parcel["address"],
-        zone_code=zone["zone_code"] if zone else None,
-        zone_description=zone["zone_description"] if zone else None,
-        lot_area_sqft=round(float(parcel["lot_area_sqft"]), 1)
-        if parcel["lot_area_sqft"] is not None
-        else None,
-        overlays=overlays,
-        rezoning=rezoning,
-    )
+    # return ParcelFacts(
+    #     parcel_id=parcel["parcel_id"],
+    #     address=parcel["address"],
+    #     zone_code=zone["zone_code"] if zone else None,
+    #     zone_description=zone["zone_description"] if zone else None,
+    #     lot_area_sqft=round(float(parcel["lot_area_sqft"]), 1)
+    #     if parcel["lot_area_sqft"] is not None
+    #     else None,
+    #     overlays=overlays,
+    #     rezoning=rezoning,
+    # )
 
 
-def build_flags(facts: ParcelFacts) -> list[Flag]:
+def build_flags(facts):
     """
     Deterministic warnings. These are shown to the user even if the LLM call
     fails or the model forgets to mention them. NO_ORDINANCE_TEXT is added by
     the service when retrieval returns nothing, not here.
     """
-    flags: list[Flag] = []
+    flags: list[None] = []
 
     if facts.rezoning and facts.rezoning.has_proffer:
-        flags.append(
-            Flag(
-                code="PROFFER",
-                severity="warning",
-                message=(
-                    "This parcel was rezoned with proffers. Additional binding conditions "
-                    "may apply that are not part of the base zone rules."
-                ),
-            )
-        )
+        pass
+        # flags.append(
+        #     Flag(
+        #         code="PROFFER",
+        #         severity="warning",
+        #         message=(
+        #             "This parcel was rezoned with proffers. Additional binding conditions "
+        #             "may apply that are not part of the base zone rules."
+        #         ),
+        #     )
+        # )
 
     if facts.zone_code and facts.zone_code.upper().startswith("CDD"):
-        flags.append(
-            Flag(
-                code="CDD",
-                severity="warning",
-                message=(
-                    "This parcel is in a Coordinated Development District. Site-specific "
-                    "approvals may override or add to the standard zone rules."
-                ),
-            )
-        )
+        pass
+        # flags.append(
+        #     Flag(
+        #         code="CDD",
+        #         severity="warning",
+        #         message=(
+        #             "This parcel is in a Coordinated Development District. Site-specific "
+        #             "approvals may override or add to the standard zone rules."
+        #         ),
+        #     )
+        # )
 
     if any(o.layer == "historic" for o in facts.overlays):
-        flags.append(
-            Flag(
-                code="HISTORIC_DISTRICT",
-                severity="warning",
-                message=(
-                    "This parcel is in a historic district. Exterior changes may require "
-                    "design review before permitting."
-                ),
-            )
-        )
+        pass
+        # flags.append(
+        #     Flag(
+        #         code="HISTORIC_DISTRICT",
+        #         severity="warning",
+        #         message=(
+        #             "This parcel is in a historic district. Exterior changes may require "
+        #             "design review before permitting."
+        #         ),
+        #     )
+        # )
 
     counts = Counter(o.layer for o in facts.overlays)
     multi = sorted(layer for layer, n in counts.items() if n > 1)
     if multi:
-        flags.append(
-            Flag(
-                code="MULTI_DISTRICT",
-                severity="info",
-                message=(
-                    "This parcel spans more than one district in: "
-                    + ", ".join(multi)
-                    + ". Rules from each may apply."
-                ),
-            )
-        )
+        pass
+        # flags.append(
+        #     Flag(
+        #         code="MULTI_DISTRICT",
+        #         severity="info",
+        #         message=(
+        #             "This parcel spans more than one district in: "
+        #             + ", ".join(multi)
+        #             + ". Rules from each may apply."
+        #         ),
+        #     )
+        # )
 
     return flags
 
 
-def render_prompt_context(facts: ParcelFacts, flags: list[Flag]) -> str:
+def render_prompt_context(facts, flags: list[None]) -> str:
     """
     Serialize facts + flags into the block that goes into the LLM prompt.
     The wrapper text tells the model these values are authoritative.
@@ -267,7 +271,7 @@ def render_prompt_context(facts: ParcelFacts, flags: list[Flag]) -> str:
 
 async def build_analysis_context(
     session: AsyncSession, parcel_id: int
-) -> tuple[ParcelFacts, list[Flag], str] | None:
+) -> tuple[list[None], str] | None:
     """Convenience entry point for the service: facts, flags, and prompt block."""
     facts = await build_parcel_facts(session, parcel_id)
     if facts is None:
@@ -291,8 +295,8 @@ import logging
 import anthropic
 from pydantic import ValidationError
 
-from app.ai.config import AIConfig
-from app.ai.schemas import AnalysisContent
+# from app.ai.config import AIConfig
+# from app.ai.schemas import AnalysisContent
 
 logger = logging.getLogger(__name__)
 
@@ -305,7 +309,7 @@ class LLMError(Exception):
 
 
 class LLMClient:
-    def __init__(self, cfg: AIConfig) -> None:
+    def __init__(self, cfg) -> None:
         self._cfg = cfg
         self._client = anthropic.AsyncAnthropic(
             api_key=cfg.api_key,
@@ -315,10 +319,10 @@ class LLMClient:
         self._tool = {
             "name": TOOL_NAME,
             "description": "Submit the completed parcel zoning analysis.",
-            "input_schema": AnalysisContent.model_json_schema(),
+            # "input_schema": AnalysisContent.model_json_schema(),
         }
 
-    async def generate_analysis(self, *, system: str, user: str) -> AnalysisContent:
+    async def generate_analysis(self, *, system: str, user: str):
         last_error: Exception | None = None
 
         for attempt in range(1, VALIDATION_ATTEMPTS + 1):
@@ -349,7 +353,8 @@ class LLMClient:
                 continue
 
             try:
-                return AnalysisContent.model_validate(block.input)
+                return None
+                # return AnalysisContent.model_validate(block.input)
             except ValidationError as exc:
                 logger.warning("Analysis failed schema validation (attempt %s)", attempt)
                 last_error = exc

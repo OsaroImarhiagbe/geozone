@@ -1,5 +1,5 @@
 from app.service.parcels_service.infrastructure.parcels_dal.postgresql.parcels_dal import ParcelsRepository
-from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelIdStr,ParcelOverlayRow)
+from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelIdStr)
 
 from fastapi import status
 
@@ -48,7 +48,7 @@ class ParcelsService:
 
         return parcelId
 
-    async def get_parcel_metrics_and_facts(self,parcel_id:str) -> ParcelOverlayRow:
+    async def get_parcel_metrics_and_facts(self,parcel_id:str):
 
         """
         Based on the parcel_id gather the corresponding metrics for that parcel. Return in
@@ -66,14 +66,14 @@ class ParcelsService:
             raise ValueError(f"{parcel_id} metric could not be compunded!")
 
         # loop over result and transform
-        return ParcelOverlayRow(
-            id=metric.parcel_id,
-            zone_code=metric.zone_code,
-            lot_area=metric.lot_area,
-            height_district=metric.height_district,
-            historic_district=metric.historic_district,
-            parking_district=metric.parking_district
-        )
+        # return ParcelOverlayRow(
+        #     id=metric.parcel_id,
+        #     zone_code=metric.zone_code,
+        #     lot_area=metric.lot_area,
+        #     height_district=metric.height_district,
+        #     historic_district=metric.historic_district,
+        #     parking_district=metric.parking_district
+        # )
 
 
         
