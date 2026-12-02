@@ -10,6 +10,7 @@ from app.middleware.dependencies import get_authenticated_user
 
 from functools import lru_cache
 
+from app.exceptions.base import InvalidFormatError,NotFoundError
 
 # from app.ai.config import AIConfig
 # from app.ai.llm_client import LLMClient
@@ -39,7 +40,7 @@ get_authenticated_user_dependency = Annotated[dict,Depends(get_authenticated_use
 
 @router.post('/parcels')
 async def generate_analysis(
-    current_user:get_authenticated_user_dependency,
+    authenticated_user:get_authenticated_user_dependency,
     request:AnalysisRequest,
     analysis_service: get_analysis_service_dependency,
     ):
@@ -55,11 +56,16 @@ async def generate_analysis(
       #    error=None,
       #    data=data
       # )
-    except ValueError as e:
+    except InvalidFormatError as e:
       raise HTTPException(
-       status_code=status.HTTP_404_NOT_FOUND,
+       status_code=status.HTTP_400_BAD_REQUEST,
        detail=str(e)
       )
+    except NotFoundError as e:
+       raise HTTPException(
+          status_code=status.HTTP_404_NOT_FOUND,
+          detail=str(e)
+       )
     except RuntimeError:
        raise HTTPException(
           status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

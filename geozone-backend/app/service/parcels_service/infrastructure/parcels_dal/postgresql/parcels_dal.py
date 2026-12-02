@@ -5,7 +5,9 @@ from geoalchemy2.functions import ST_Intersects, ST_MakeEnvelope
 
 from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelMetadata)
 
+from app.core.config import Settings
 
+settings = Settings()
 
 class ParcelsRepository:
     def __init__(self, db: AsyncSession):
@@ -68,7 +70,7 @@ class ParcelsRepository:
                         p.address,
                         c.description AS zone_description,
                         z.ordinance_number,
-                        ST_Area(ST_Transform(p.geom,{AREA_SRID})) AS lot_area_sqft,
+                        ST_Area(ST_Transform(p.geom,{settings.srid})) AS lot_area_sqft,
                         hd.name  AS height_district,
                         hist.name AS historic_district,
                         pk.name  AS parking_district,
@@ -106,7 +108,7 @@ class ParcelsRepository:
                     WHERE p.id = :parcel_id;
                     LIMIT 1
                    """)
-        result = await self.__db.execute(sql,{"pid":parcel_id})
+        result = await self.__db.execute(sql,{"parcel_id":parcel_id})
 
         return result.scalar_one_or_none()
     

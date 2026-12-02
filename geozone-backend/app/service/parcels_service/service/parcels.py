@@ -1,7 +1,8 @@
 from app.service.parcels_service.infrastructure.parcels_dal.postgresql.parcels_dal import ParcelsRepository
 from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelIdStr)
 
-from fastapi import status
+
+from app.exceptions.base import NotFoundError
 
 from pprint import pprint
 
@@ -63,7 +64,9 @@ class ParcelsService:
 
         # step 3: transform result into correct data format
         if metric is None:
-            raise ValueError(f"{parcel_id} metric could not be compunded!")
+            raise NotFoundError(f"{parcel_id} metric could not be compunded!")
+
+        return metric
 
         # loop over result and transform
         # return ParcelOverlayRow(

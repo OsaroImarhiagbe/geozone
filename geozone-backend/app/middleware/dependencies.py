@@ -13,7 +13,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.api_v1_str}/auth/login
 
 ## this function will be our token validation function
 async def get_authenticated_user(token:str = Depends(oauth2_scheme)):
-    """ Validate tokens and return username"""
+    """ Validate tokens"""
     try:
         payload = AuthService.decode_token(token)
         # if invalid token
