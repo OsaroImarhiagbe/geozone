@@ -1,30 +1,38 @@
-from sqlalchemy import select
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.service.auth_service.infrastructure.models.users import Users
 
+from pydantic import EmailStr
 
-class AuthRepositories:
+class AuthRepository:
     """
     Auth Service Data Acces Layer
     """
     def __init__(self,db:AsyncSession):
         self.__db = db
     
-    async def grab_user_by_email(self,email:str):
+    async def grab_user_by_email(self,email:EmailStr):
         """ 
         Data Layer: function will check auth_credentials table for user by email
         """
 
         ## Look into what would happened if query based of email( like if email has an index)
-        response = await self.__db.execute(select(
-             Users.user_id,
-             Users.email,
-             Users.hashed_password,
-             Users.email_verified,
-             Users.role
-             )
-             .where(Users.email == email))
+
+        sql = text("""
+
+                    SELECT
+                        id,
+                        email,
+                        hashed_password,
+                        email_verified,
+                        role,
+                    FROM users
+                    WHERE email = :email
+                """)
+        params = {"email":email}
+        
+        response = await self.__db.execute(sql, params)
         
      
         user = response.scalar_one_or_none()
@@ -33,7 +41,7 @@ class AuthRepositories:
 
         return user or None
     
-    async def create_user(self, email: str, hashed_password: str):
+    async def create_user(self, email: EmailStr, hashed_password: str):
         """
         Data Layer:
 

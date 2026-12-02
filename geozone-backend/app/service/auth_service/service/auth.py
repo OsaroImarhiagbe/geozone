@@ -1,16 +1,30 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
-from fastapi import status
+from fastapi import status,Request
 # from passlib.context import CryptContext
 
 from app.core.config import settings
-from app.service.auth_service.infrastructure.auth_dal.postgresql.auth_dal import AuthRepositories
+
+
+from app.service.auth_service.infrastructure.auth_dal import (
+    AuthRedisRepository,
+    AuthRepository
+)
+
 from app.service.auth_service.schemas.auth_schema import (
     LoginRequest,
     RegisterRequest,
     Token,
     TokenResponse,
     UserAuthenticationData,
+    RefreshResponse
+)
+from app.exceptions.base import (
+    InvalidError,
+    ItemExistsError,
+    UnauthorizedError,
+    NotFoundError,
+    ForbiddenError,
 )
 
 from datetime import UTC, datetime, timedelta
@@ -25,12 +39,15 @@ from app.core.config import settings
 class AuthService:
     """ Serivce handles the authentication and autherization within the backend application"""
     
-    def __init__(self, repo:AuthRepositories,token=settings.access_token_expire_minutes):
+    def __init__(self, repo:AuthRepository,redis_repo:AuthRedisRepository,token=settings.access_token_expire_minutes):
         self.__pwd_context = None
         self.__repo = repo
+        self.__redis_repo = redis_repo
         self.__token_expire_minutes = token
-
-    
+        
+    # --------------------------------------------------------------------------
+    # Controller Functions
+    # -------------------------------------------------------------------------
     async def login_user(self,request: LoginRequest) -> TokenResponse:
         """
         Service Layer function to check user credentials against the database
@@ -38,9 +55,12 @@ class AuthService:
         # Query database for email and password
         user  = await self.__repo.grab_user_by_email(email=request.email)
 
+        if user is None:
+            raise NotFoundError("User not found!")
+
         # verify password
         if not self._verify_password(request.password.get_secret_value(), user.hashed_password):
-            raise ValueError("Incorrect email or password")
+            raise InvalidError("Incorrect email or password")
                 
         ## if we have a user and user is a current active user (ex. not deleted account we will issue new access_token upon login)
         access_token_expires = timedelta(minutes=self.__token_expire_minutes) #ex. 15 minutes
@@ -69,7 +89,7 @@ class AuthService:
             )
             )
     
-    async def register_user(self,request:RegisterRequest) -> TokenResponse:
+    async def create_user(self,request:RegisterRequest) -> TokenResponse:
         """
         Service layer for user registration
         """
@@ -77,7 +97,7 @@ class AuthService:
         # Step 1: verify if email exists in database
         exisiting_user = await self.__repo.grab_user_by_email(email=request.email)
         if exisiting_user:
-            raise ValueError('Email already exists')
+            raise ItemExistsError('Email already exists')
         
         # hashed user password if email doesn't exists
         hashed_password = self._get_password(request.password.get_secret_value())
@@ -112,10 +132,92 @@ class AuthService:
                     email=user.email
                 )
             )
-            )
+        )
+
+    async def logout_user(self,request:Request):
+        #step 1 grab token from the request cookie
+        refresh_token = request.cookies.get('refresh_token')
+        if not refresh_token:
+            raise UnauthorizedError('refresh token is invalide, unauthorize request.')
+
+        # verify token signature
+        token_verified = self.decode_token(refresh_token)
+        if not token_verified:
+            raise UnauthorizedError('invalid token')
+
     
+        jti = token_verified.get('jti')
+    
+        # get remaining ttl
+        exp = datetime.fromtimestamp(token_verified['exp'], tz=timezone.utc)
+        remaining_ttl = exp - datetime.now(tz=timezone.utc)
+    
+        await self.__redis_repo.save_refresh_token_jti(jti,expires_in=remaining_ttl)
+
+    async def refresh_token_generation(self,request:Request) -> RefreshResponse:
+        # extract refresh token from request cookie
+        refresh_token_cookie = request.cookies.get("refresh_token")
+
+        # if not refresh token in cookies return 401 error
+        if not refresh_token_cookie:
+            raise ForbiddenError('Invalid refresh token')
+
+        # verify token signature
+        token_verified = self.decode_token(refresh_token_cookie)
+
+        # step 1: extract sub, ver and jti from claim
+        sub= token_verified.get('sub')
+        ver = int(token_verified.get('ver',0))
+        jti = token_verified.get('jti')
+
+        # check jwt claims
+        if not all([sub, ver, jti]):
+            raise UnauthorizedError("Invalid Token Claims")
+        
+        # step 2: fetch jti and check if jti exists in redis
+        jti_results = await self.__redis_repo.is_jti_revoked(jti)
+        
+        if jti_results:
+            raise ItemExistsError('jti is already in used')
+            # await self.__redis_repo.save_refresh_token_version(sub,ver)
+        
+        # step 3: Get token version from redis
+        ver_results = await self.__redis_repo.token_versioned_check(sub)
+        # if version doesn't equal the version in redis raise 401 error
+        if ver != ver_results:
+            raise UnauthorizedError("version missmatch with token")
+        
+        # get remaining ttl
+        exp = datetime.fromtimestamp(token_verified['exp'], tz=timezone.utc)
+        remaining_ttl = exp - datetime.now(tz=timezone.utc)
+        
+        # step 4: Burn old token if the version matches
+        await self.__redis_repo.save_refresh_token_jti(jti,expires_in=remaining_ttl)
+
+        # increment version so old tokens with the old ver are invalid
+        new_ver = ver + 1
+        await self.__redis_repo.save_refresh_token_version(sub, new_ver)
+        # create new refresh token with the incremented version
+        
+        # if token has not been revoked we will issue a new access and refresh token
+        access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
+        # generate the access token
+        access_token = self.create_access_token(
+            subject=sub,  # from verified token, not request body
+            roles=token_verified.get('roles'),  # from verified token
+            email_verified=token_verified.get('email_verified', ''),
+            expires_delta=access_token_expires
+        )
+
+        new_refresh_token = self.create_refresh_token(subject=sub,ver=new_ver)
+
+        return RefreshResponse(access_token=access_token,new_refresh_token=new_refresh_token)
+             
 
 
+    # --------------------------------------------------------------------------
+    # Helper Functions
+    # --------------------------------------------------------------------------
     def _verify_password(self,plain_password:str, hash_password:str) -> bool:
         """ Verifying plain password against hashed password"""
         return self.__pwd_context.verify(plain_password, hash_password)

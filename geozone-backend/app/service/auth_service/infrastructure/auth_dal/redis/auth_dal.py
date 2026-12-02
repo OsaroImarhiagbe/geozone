@@ -3,7 +3,7 @@
 from app.infrastructure.redis.client import redis_client
 
 
-class RedisRepository:
+class AuthRedisRepository:
     def __init__(self):
         pass
     async def save_refresh_token_version(self,user_id:str,ver: int, expires_in: int) -> None:

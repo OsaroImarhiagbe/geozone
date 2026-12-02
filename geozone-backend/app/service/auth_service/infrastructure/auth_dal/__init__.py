@@ -1,0 +1,2 @@
+from app.service.auth_service.infrastructure.auth_dal.redis.auth_dal import AuthRedisRepository
+from app.service.auth_service.infrastructure.auth_dal.postgresql.auth_dal import AuthRepository

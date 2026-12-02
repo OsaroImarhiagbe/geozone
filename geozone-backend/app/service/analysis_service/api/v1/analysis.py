@@ -1,21 +1,24 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from typing import Annotated
 
 
 from app.service.analysis_service.api.dependencies.dependencies import get_analysis_service_dependency
 
 from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest
-
+from app.middleware.dependencies import get_authenticated_user
 
 from functools import lru_cache
 
 
 # from app.ai.config import AIConfig
 # from app.ai.llm_client import LLMClient
-from app.service.analysis_service.schemas.analysis_schema import (AnalysisRequest, AnalysisResponse)
+from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest
 
 
 router = APIRouter(tags=["analysis"])
+
+get_authenticated_user_dependency = Annotated[dict,Depends(get_authenticated_user)]
 
 
 # @lru_cache
@@ -36,8 +39,10 @@ router = APIRouter(tags=["analysis"])
 
 @router.post('/parcels')
 async def generate_analysis(
+    current_user:get_authenticated_user_dependency,
     request:AnalysisRequest,
-    analysis_service: get_analysis_service_dependency):
+    analysis_service: get_analysis_service_dependency,
+    ):
     """
     Analysis Parcels Endpoint, generates an AI analysis for the given parcel.
     """

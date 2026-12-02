@@ -22,6 +22,7 @@ class RefreshRequest(BaseModel):
 
 class RefreshResponse(BaseModel):
     access_token:str
+    new_refresh_token: str
 
 class LoginRequest(BaseModel):
     name:str
