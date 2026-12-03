@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     ## Claude API Settings
     api_key: str
     model: str = "claude-sonnet-5-5"  # confirm against your provider's current model list
-    max_tokens: int = 4000
+    max_tokens: int = 1024
     timeout_seconds: float = 60.0
 
     ordinance_version: str = "unset"

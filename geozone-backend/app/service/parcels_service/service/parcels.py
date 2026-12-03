@@ -4,7 +4,9 @@ from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,Parce
 
 from app.exceptions.base import NotFoundError
 
-from pprint import pprint
+import structlog
+
+logger = structlog.get_logger(__name__)
 
 class ParcelsService:
     """

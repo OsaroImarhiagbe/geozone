@@ -11,14 +11,21 @@ from typing import Literal
 
 from app.service.parcels_service.schemas.parcel_schema import ParcelIdStr,ParcelFacts
 
+from dataclasses import dataclass
 # app/ai/schemas.py
 from datetime import date, datetime
 
 
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
+PROMPT_VERSION = "v1"  # bump when the prompt changes; include it in the Redis cache key
 
+@dataclass(frozen=True)
+class AnalysisPrompt:
+    system: str
+    messages: list[dict]
+    version: str = PROMPT_VERSION
 
 # --------------------------------------------------------------------------
 # Request

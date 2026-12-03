@@ -1,110 +1,68 @@
+import re
 import time
-from starlette.datastructures import Headers
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from uuid import uuid4
+
 import structlog
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from structlog.contextvars import bind_contextvars, clear_contextvars
 
 logger = structlog.get_logger(__name__)
-
-
-def get_client_ip(scope: Scope, headers: Headers) -> str:
-    """Extract client IP from headers or scope."""
-    # Check X-Forwarded-For header (load balancer/proxy)
-    if forwarded_for := headers.get("x-forwarded-for"):
-        return forwarded_for.split(",", 1)[0].strip()
-
-    # Check X-Real-IP header (nginx)
-    if real_ip := headers.get("x-real-ip"):
-        return real_ip.strip()
-
-    # Fall back to direct connection IP
-    if client := scope.get("client"):
-        return client[0]
-
-    return "unknown"
+_CID_RE = re.compile(r"^[A-Za-z0-9_\-]{8,64}$")
 
 
 class LoggingMiddleware:
-    """ASGI middleware for logging HTTP requests and responses."""
-
-    def __init__(
-        self,
-        app: ASGIApp,
-        *,
-        exclude_paths: set[str] | None = None
-    ) -> None:
+    def __init__(self, app: ASGIApp, *, exclude_paths: set[str] | None = None) -> None:
         self.app = app
         self.exclude_paths = exclude_paths or set()
 
-    async def __call__(
-        self,
-        scope: Scope,
-        receive: Receive,
-        send: Send
-    ) -> None:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
-        # Extract request metadata
-        path = scope.get("path", "")
-        method = scope.get("method", "")
         headers = Headers(scope=scope)
+        incoming = headers.get("x-correlation-id")
+        correlation_id = incoming if incoming and _CID_RE.match(incoming) else str(uuid4())
+        client = scope.get("client")
+        path = scope["path"]
 
-        # Set up correlation ID
-        correlation_id = headers.get("x-correlation-id")
-        correlation_id = set_correlation_id(correlation_id)
-
-        # Extract client IP
-        client_ip = get_client_ip(scope, headers)
-
-        # Bind request context
-        bind_request_context(
+        clear_contextvars()
+        bind_contextvars(
             correlation_id=correlation_id,
-            method=method,
+            method=scope["method"],
             path=path,
-            client_ip=client_ip
+            client_ip=client[0] if client else None,
         )
 
         should_log = path not in self.exclude_paths
-        start_time = time.perf_counter()
+        start = time.perf_counter()
         status_code = 500
 
         async def send_wrapper(message: Message) -> None:
             nonlocal status_code
-
             if message["type"] == "http.response.start":
                 status_code = message["status"]
-                # Add correlation ID to response headers
-                response_headers = list(message.get("headers", []))
-                response_headers.append(
-                    (b"x-correlation-id", correlation_id.encode())
-                )
-                message["headers"] = response_headers
-
+                MutableHeaders(scope=message)["x-correlation-id"] = correlation_id
             await send(message)
 
         try:
             await self.app(scope, receive, send_wrapper)
         except Exception as exc:
             if should_log:
-                duration_ms = (time.perf_counter() - start_time) * 1000
                 logger.exception(
-                    "http_request_incoming",
+                    "http_request_failed",
                     status_code=500,
-                    duration_ms=round(duration_ms, 2),
+                    duration_ms=round((time.perf_counter() - start) * 1000, 2),
                     error_type=type(exc).__name__,
                 )
             raise
         else:
             if should_log:
-                duration_ms = (time.perf_counter() - start_time) * 1000
-                query_string = scope.get("query_string", b"").decode() or None
-
                 logger.info(
-                    "http_request_incoming",
+                    "http_request_completed",
                     status_code=status_code,
-                    duration_ms=round(duration_ms, 2),
-                    query_string=query_string,
+                    duration_ms=round((time.perf_counter() - start) * 1000, 2),
                 )
         finally:
-            clear_request_context()
+            clear_contextvars()

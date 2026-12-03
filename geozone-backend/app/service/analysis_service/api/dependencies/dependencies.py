@@ -5,10 +5,12 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.db.dependecies import get_auth_db
-from app.service.analysis_service.infrastructure.analysis_dal.postgresql.analysis_dal import AnalysisRepository
+from app.service.analysis_service.infrastructure import (
+    AnalysisRedisRepository,
+    AnalysisRepository)
 from app.service.analysis_service.service.analysis import AnalysisService
 from app.service.parcels_service.service.parcels import ParcelsService
-
+from app.infrastructure.redis import RedisClient
 
 # @lru_cache
 # def get_llm_gateway() -> LlmGateway:
@@ -20,10 +22,11 @@ from app.service.parcels_service.service.parcels import ParcelsService
 #         default_provider="anthropic",
 #     )
 
-def build_analysis_service(db: AsyncSession) -> AnalysisService:
+def build_analysis_service(db: AsyncSession,redis:RedisClient) -> AnalysisService:
     repo = AnalysisRepository(db)
+    analysis_redis_repo = AnalysisRedisRepository(redis)
     parcel_service = ParcelsService(db)
-    analysis_service = AnalysisService(repo,parcel_service)
+    analysis_service = AnalysisService(repo,parcel_service,analysis_redis_repo)
     return analysis_service
 
 

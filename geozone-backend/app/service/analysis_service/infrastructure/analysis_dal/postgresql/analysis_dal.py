@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 
-from app.service.analysis_service.infrastructure.models.parcel_analysis import ParcelAnalysis
+from app.service.analysis_service.infrastructure.models.analysis import Analysis
 from app.service.analysis_service.schemas.analysis_schema import(
     AnalysisResponse,
     Flag,
@@ -121,31 +121,6 @@ class AnalysisRepository:
 
 
 
-# --------------------------------------------------------------------------
-# Row <-> response mapping
-# --------------------------------------------------------------------------
-def _row_to_response(row: ParcelAnalysis, *, cached: bool) -> AnalysisResponse:
-     pass
-    # return AnalysisResponse(
-    #     status=row.status,
-    #     facts=ParcelFacts.model_validate(row.facts),
-    #     flags=[Flag.model_validate(f) for f in row.flags],
-    #     analysis=AnalysisContent.model_validate(row.analysis) if row.analysis else None,
-    #     meta=AnalysisMeta(
-    #         cached=cached,
-    #         generated_at=row.generated_at,
-    #         persona=Persona(row.persona),
-    #         model=row.model,
-    #         prompt_version=row.prompt_version,
-    #         ordinance_version=row.ordinance_version,
-    #         data_freshness=[DataFreshness.model_validate(d) for d in row.data_freshness],
-    #     ),
-    # )
-
-
-def _mark_cached(response: AnalysisResponse) -> AnalysisResponse:
-    response.meta = response.meta.model_copy(update={"cached": True})
-    return response
 
 
 

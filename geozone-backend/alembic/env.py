@@ -9,6 +9,7 @@ from alembic import context
 from app.core.config import settings
 from app.infrastructure.db.base_models.base import Base
 from app.service.auth_service.infrastructure.models.users import Users
+from app.service.analysis_service.infrastructure.models.analysis import Analysis
 from app.service.parcels_service.infrastructure.models import (
     Parcels,
     HistoricDistrict,

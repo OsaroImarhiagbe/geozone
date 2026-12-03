@@ -15,7 +15,7 @@ from app.exceptions.base import InvalidFormatError,NotFoundError
 # from app.ai.config import AIConfig
 # from app.ai.llm_client import LLMClient
 from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest
-
+from fastapi.responses import StreamingResponse
 
 router = APIRouter(tags=["analysis"])
 
@@ -38,8 +38,15 @@ get_authenticated_user_dependency = Annotated[dict,Depends(get_authenticated_use
 # filter_query: Annotated[ParcelQuery, Query()]
 
 
-@router.post('/parcels')
-async def generate_analysis(
+
+@router.get('/')
+async def get_analysis():
+   pass
+
+
+
+@router.post('/parcels',response_class=StreamingResponse)
+async def analyze_parcel(
     authenticated_user:get_authenticated_user_dependency,
     request:AnalysisRequest,
     analysis_service: get_analysis_service_dependency,
@@ -49,13 +56,27 @@ async def generate_analysis(
     """
     try:
       # send parcel_id to analysis service
-      data = await analysis_service.generate_analysis_by_parcel_id(parcel=request)
-      return
-      # return ParcelResponse(
-      #    status=status.HTTP_200_OK,
-      #    error=None,
-      #    data=data
-      # )
+      prepared = await analysis_service.prepare_analysis(parcel=request)
+
+      # if there is a cached analysis return that
+      if prepared.cached:
+         return StreamingResponse(
+                 replay(prepared.cached),
+                 media_type="text/event-stream",
+                 headers={
+                     "Cache-Control": "no-cache",
+                     "Connection": "keep-alive",
+                 },
+             )
+      # if no cached analysis, send prompt and parcel id
+      return StreamingResponse(
+        analysis_service.stream_analysis(request.parcel_id, prepared.prompt),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+        },
+    )
     except InvalidFormatError as e:
       raise HTTPException(
        status_code=status.HTTP_400_BAD_REQUEST,
@@ -71,6 +92,8 @@ async def generate_analysis(
           status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
           detail="Internal Server Error"
        )
+
+
 
 # @router.post("/parcels/{parcel_id}/analysis",response_model=AnalysisResponse,responses={404: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},)
 # async def analyze_parcel(

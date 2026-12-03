@@ -2,38 +2,42 @@ from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from typing import AsyncIterator
 
 from contextlib import asynccontextmanager
 
-from app.core.logging.middleware import LoggingMiddleware
+from app.core.logging import (
+    LoggingMiddleware,
+    configure_logging
+)
 
 from app.api.v1.router import router as v1_router
 from app.core.config import settings
 
 import structlog
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
+from app.core.config import settings
+from app.core.logging.config import configure_logging
+from app.core.logging.middleware import LoggingMiddleware
+
+configure_logging(
+    log_level=settings.log_level,
+    json_logging=settings.environment != "local",
+    service_name="geozone-api",
+    service_version=settings.version,
+    environment=settings.environment,
+)
+logger = structlog.get_logger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan manager."""
-    # Configure logging on startup
-    configure_logging(
-        log_level="INFO",
-        json_logging=True,  # JSON in production
-        service_name="my-fastapi-service",
-        service_version="1.0.0",
-        environment="production",
-    )
-
-    logger = structlog.get_logger(__name__)
-    logger.info(
-        "Application starting",
-        service_name="my-fastapi-service",
-        version="1.0.0"
-    )
-
+    logger.info("app_starting")
     yield
+    logger.info("app_shutdown")
 
-    logger.info("Application shutting down")
 
 app = FastAPI(
     title=settings.project_name,
