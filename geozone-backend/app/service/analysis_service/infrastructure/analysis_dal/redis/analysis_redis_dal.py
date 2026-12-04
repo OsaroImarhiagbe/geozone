@@ -7,13 +7,14 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-class AnalysisRedisRepository:
+class AnalysisCacheRepository:
     def __init__(self, redis: RedisClient):
         self.__client = redis
 
 
-    def cache_key(parcel_id: int, persona: str, ordinance_version: str, prompt_version: str) -> str:
-        return f"{CACHE_PREFIX}:{parcel_id}:{persona}:{ordinance_version}:{prompt_version}"
+    def cache_key(self,parcel_id: int,user_id:str) -> str:
+        return f"geozone:ai-anlysis:v1:user:{user_id}:parcel:{parcel_id}"
+        #geozone:ai-analysis:v1:user:{user_id}:parcel:{parcel_id}:{input_hash}
 
     
     async def _cache_get(self,key: str) -> AnalysisResponse | None:
@@ -37,8 +38,8 @@ class AnalysisRedisRepository:
         #     except RedisError:
         #         pass
         #     return None
-    async def _cache_set(redis: Redis, key: str, response: AnalysisResponse) -> None:
+    async def _cache_set(self,key: str, response: AnalysisResponse) -> None:
         try:
-            await redis.set(key, response.model_dump_json(), ex=CACHE_TTL_SECONDS)
+            await self.__client.set(key, response.model_dump_json(), ex=CACHE_TTL_SECONDS)
         except RedisError:
             logger.warning("Redis SET failed for %s", key, exc_info=True)

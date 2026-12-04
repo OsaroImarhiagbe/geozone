@@ -1,12 +1,16 @@
 from app.service.parcels_service.infrastructure.parcels_dal.postgresql.parcels_dal import ParcelsRepository
-from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelIdStr)
+from app.service.parcels_service.schemas.parcel_schema import (
+    ParcelQuery,
+    ParcelIdStr,
+    ParcelMetadata
+    )
 
 
-from app.exceptions.base import NotFoundError
+from app.exceptions.base import NotFoundError, InvalidFormatError
 
-import structlog
+import logging
 
-logger = structlog.get_logger(__name__)
+logger = logging.getLogger(__name__)
 
 class ParcelsService:
     """
@@ -33,25 +37,27 @@ class ParcelsService:
         
         return features
 
-    async def get_parcel_by_id(self,parcel_id:str):
+    async def get_parcel_by_id(self,parcel_id:ParcelIdStr):
         """
         Service layer function to grab a parcel by the its pid (parcel_id)
         """
 
-        if not ParcelIdStr(parcel_id=parcel_id):
-            raise ValueError(f"{parcel_id} is invlaid format")
+        if not ParcelIdStr(parcel_id=parcel_id): # this check is probably redundant
+            logger.warning(f"{parcel_id} is invalid format")
+            raise InvalidFormatError(f"{parcel_id} is invlaid format")
         # Add a logger here
 
         # grab the parcel by the id and return it
         parcelId = await self.__repo.get_parcel_by_id(parcel_id)
 
         if parcelId is None:
-            raise ValueError(f"{parcel_id} not found!")
+            logger.warning(f"{parcel_id} not found!")
+            raise NotFoundError(f"{parcel_id} not found!")
         ## I think add a logger here
 
         return parcelId
 
-    async def get_parcel_metrics_and_facts(self,parcel_id:str):
+    async def get_parcel_metrics_and_facts(self,parcel_id:str) -> ParcelMetadata:
 
         """
         Based on the parcel_id gather the corresponding metrics for that parcel. Return in
@@ -66,7 +72,8 @@ class ParcelsService:
 
         # step 3: transform result into correct data format
         if metric is None:
-            raise NotFoundError(f"{parcel_id} metric could not be compunded!")
+            logger.warning('metric could not be compounded')
+            raise NotFoundError(f"{parcel_id} metric could not be compounded!")
 
         return metric
 

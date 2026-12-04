@@ -8,8 +8,10 @@ from app.core.config import settings
 from app.service.auth_service.schemas.auth_schema import TokenPayload
 from app.service.auth_service.service.auth import AuthService
 
+from typing import Annotated
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.api_v1_str}/auth/login")
+
 
 ## this function will be our token validation function
 async def get_authenticated_user(token:str = Depends(oauth2_scheme)):
@@ -43,6 +45,7 @@ async def get_authenticated_user(token:str = Depends(oauth2_scheme)):
 #     return str(current_user['sub'])
 
 def get_current_user_with_roles(required_roles:list[str] | None = None) -> callable:
+
     """
     Creates a dependency that checks if the current user has the required roles
     """
@@ -79,3 +82,6 @@ def get_current_user_with_roles(required_roles:list[str] | None = None) -> calla
                 headers={"WWW-Authenticate": "Bearer"},
             )
     return _inner
+
+
+get_authenticated_user_dependency = Annotated[dict,Depends(get_authenticated_user)]

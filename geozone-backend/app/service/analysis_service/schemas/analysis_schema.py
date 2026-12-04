@@ -93,8 +93,6 @@ class NextStep(BaseModel):
     reason: str | None = None
 
 
-
-
 # --------------------------------------------------------------------------
 # Response
 # --------------------------------------------------------------------------
@@ -118,6 +116,9 @@ class AnalysisResponse(BaseModel):
     generated_at: datetime
 
 
+
+class Analysis(BaseModel):
+    prompt:AnalysisPrompt | None = None
 # ---------- Metadata ----------
 
 # class DataFreshness(BaseModel):

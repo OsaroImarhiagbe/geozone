@@ -20,3 +20,6 @@ class ItemExistsError(AppError):
 
 class ForbiddenError(AppError):
     pass
+
+class AnalysisNotFoundError(AppError):
+    pass

@@ -1,2 +1,2 @@
 from app.service.analysis_service.infrastructure.analysis_dal.postgresql.analysis_dal import AnalysisRepository
-from app.service.analysis_service.infrastructure.analysis_dal.redis.analysis_redis_dal import AnalysisRedisRepository
+from app.service.analysis_service.infrastructure.analysis_dal.redis.analysis_redis_dal import AnalysisCacheRepository

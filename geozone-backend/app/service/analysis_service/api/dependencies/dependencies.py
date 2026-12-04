@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.db.dependecies import get_auth_db
 from app.service.analysis_service.infrastructure import (
-    AnalysisRedisRepository,
+    AnalysisCacheRepository,
     AnalysisRepository)
 from app.service.analysis_service.service.analysis import AnalysisService
 from app.service.parcels_service.service.parcels import ParcelsService
@@ -24,7 +24,7 @@ from app.infrastructure.redis import RedisClient
 
 def build_analysis_service(db: AsyncSession,redis:RedisClient) -> AnalysisService:
     repo = AnalysisRepository(db)
-    analysis_redis_repo = AnalysisRedisRepository(redis)
+    analysis_redis_repo = AnalysisCacheRepository(redis)
     parcel_service = ParcelsService(db)
     analysis_service = AnalysisService(repo,parcel_service,analysis_redis_repo)
     return analysis_service
