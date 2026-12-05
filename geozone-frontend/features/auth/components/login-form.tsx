@@ -13,10 +13,27 @@ import { Input } from "@/components/ui/input";
 
 export function LoginForm({
   className,
+  email,
+  password,
+  isLoading,
+  handleLogin,
+  handleEmail,
+  handlePassword,
   ...props
-}: React.ComponentProps<"form">) {
+}: React.ComponentProps<"form"> & {
+  email: string;
+  password: string;
+  isLoading: boolean;
+  handleLogin: (e: React.SubmitEvent) => void;
+  handleEmail: (val: string) => void;
+  handlePassword: (val: string) => void;
+}) {
   return (
-    <form className={cn("flex flex-col gap-6", className)} {...props}>
+    <form
+      className={cn("flex flex-col gap-6", className)}
+      {...props}
+      onSubmit={() => handleLogin}
+    >
       <FieldGroup>
         <div className="flex flex-col items-center gap-1 text-center">
           <h1 className="text-2xl font-bold">Login to your account</h1>
@@ -26,7 +43,14 @@ export function LoginForm({
         </div>
         <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" type="email" placeholder="m@example.com" required />
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => handleEmail(e.target.value)}
+            placeholder="m@example.com"
+            required
+          />
         </Field>
         <Field>
           <div className="flex items-center">
@@ -38,10 +62,16 @@ export function LoginForm({
               Forgot your password?
             </a>
           </div>
-          <Input id="password" type="password" required />
+          <Input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => handlePassword(e.target.value)}
+            required
+          />
         </Field>
         <Field>
-          <Button type="submit">Login</Button>
+          <Button type="submit">{isLoading ? "Logging..." : "Login"}</Button>
         </Field>
         <FieldSeparator>Or continue with</FieldSeparator>
         <Field>

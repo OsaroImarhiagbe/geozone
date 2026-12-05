@@ -1,21 +1,42 @@
-import { cn } from "cn"
+import { cn } from "cn";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 
 export function SignupForm({
+  email,
+  password,
+  confirmPassword,
+  isLoading,
+  handleSignup,
+  handleEmail,
+  handlePassword,
+  handleConfirmPassword,
   className,
   ...props
-}: React.ComponentProps<"form">) {
+}: React.ComponentProps<"form"> & {
+  email: string;
+  password: string;
+  confirmPassword: string;
+  isLoading: boolean;
+  handleSignup: (e: React.SubmitEvent) => void;
+  handleEmail: (val: string) => void;
+  handlePassword: (val: string) => void;
+  handleConfirmPassword: (val: string) => void;
+}) {
   return (
-    <form className={cn("flex flex-col gap-6", className)} {...props}>
+    <form
+      className={cn("flex flex-col gap-6", className)}
+      {...props}
+      onSubmit={handleSignup}
+    >
       <FieldGroup>
         <div className="flex flex-col items-center gap-1 text-center">
           <h1 className="text-2xl font-bold">Create your account</h1>
@@ -30,6 +51,8 @@ export function SignupForm({
             type="text"
             placeholder="John Doe"
             required
+            value={email}
+            onChange={(e) => handleEmail(e.target.value)}
             className="bg-background"
           />
         </Field>
@@ -40,6 +63,8 @@ export function SignupForm({
             type="email"
             placeholder="m@example.com"
             required
+            value={password}
+            onChange={(e) => handlePassword(e.target.value)}
             className="bg-background"
           />
           <FieldDescription>
@@ -65,12 +90,16 @@ export function SignupForm({
             id="confirm-password"
             type="password"
             required
+            value={confirmPassword}
+            onChange={(e) => handleConfirmPassword(e.target.value)}
             className="bg-background"
           />
           <FieldDescription>Please confirm your password.</FieldDescription>
         </Field>
         <Field>
-          <Button type="submit">Create Account</Button>
+          <Button type="submit">
+            {isLoading ? "Creating..." : "Create Account"}
+          </Button>
         </Field>
         <FieldSeparator>Or continue with</FieldSeparator>
         <Field>
@@ -89,5 +118,5 @@ export function SignupForm({
         </Field>
       </FieldGroup>
     </form>
-  )
+  );
 }

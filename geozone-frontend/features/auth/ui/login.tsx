@@ -1,6 +1,20 @@
+"use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { isAxiosError } from "axios";
+import { toast } from "@/components/ui/toast";
 import { Layers, Orbit, Sparkles, MapPinned } from "lucide-react";
 import { LoginForm } from "@/features/auth/components/login-form";
+
+import {
+  loginSchema,
+  getFieldErrors,
+  type LoginErrors,
+  type LoginFields,
+} from "@/features/auth/type/auth-schema";
+
+import { useLogin } from "../hooks/useAuth";
 
 const features = [
   {
@@ -30,6 +44,58 @@ const zoneChips = [
 ];
 
 export default function LoginPage() {
+  const router = useRouter();
+
+  const [formData, setFormData] = useState<LoginFields>({
+    email: "",
+    password: "",
+  });
+  const [errors, setErrors] = useState<LoginErrors>({});
+
+  const { mutateAsync: login, isPending, isError, error } = useLogin();
+
+  const handleSubmit = async (e: React.SubmitEvent) => {
+    e.preventDefault();
+    const parsed = loginSchema.safeParse(formData);
+    if (!parsed.success) {
+      setErrors(getFieldErrors<keyof LoginFields>(parsed.error));
+      return;
+    }
+
+    const { email, password } = parsed.data;
+    try {
+      await login({
+        email: email,
+        password: password,
+      });
+      // may be check if response is successful then navigate
+      router.push("/"); // adjust to your post-login route
+    } catch (err) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+
+      if (status === 401 || status === 400) {
+        // Deliberately generic: never reveal whether the email exists
+        toast.add({
+          type: "error",
+          description: "Incorrect email or password",
+        });
+        setFormData((prev) => ({ ...prev, password: "" }));
+      } else if (status === 429) {
+        toast.add({
+          type: "error",
+          description:
+            "Too many login attempts, Wait a minute before trying again.",
+        });
+      } else {
+        toast.add({
+          type: "error",
+          description:
+            "Couldn't sign you in, Something went wrong on our end. Try again shortly.",
+        });
+      }
+    }
+  };
+
   return (
     <div className="grid min-h-svh bg-[#060A11] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Form side */}
@@ -60,7 +126,18 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <LoginForm />
+            <LoginForm
+              email={formData.email}
+              password={formData.password}
+              isLoading={isPending}
+              handleLogin={handleSubmit}
+              handleEmail={(val: string) =>
+                setFormData((prev) => ({ ...prev, email: val }))
+              }
+              handlePassword={(val: string) =>
+                setFormData((prev) => ({ ...prev, password: val }))
+              }
+            />
           </div>
         </div>
 

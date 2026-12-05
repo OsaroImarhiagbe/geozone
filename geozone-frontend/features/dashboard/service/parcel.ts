@@ -2,13 +2,13 @@
 import { ParcelFeatureCollection } from "../type/types";
 
 import axios from "axios";
-export class ParcelService {
-  async get_parcels(
+export const ParcelService = {
+  get_parcels: async (
     min_lng: number,
     min_lat: number,
     max_lng: number,
     max_lat: number,
-  ) {
+  ) => {
     const response = await axios.get<ParcelFeatureCollection>(
       "http://localhost:8000/api/v1/parcels/bbox",
       {
@@ -22,5 +22,5 @@ export class ParcelService {
     );
     console.log("parcel server respose:", response);
     return JSON.parse(response.data) as ParcelFeatureCollection;
-  }
-}
+  },
+};

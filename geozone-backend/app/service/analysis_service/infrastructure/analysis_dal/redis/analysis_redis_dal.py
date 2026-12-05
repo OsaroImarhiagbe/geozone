@@ -1,6 +1,6 @@
-
 from app.infrastructure.redis import RedisClient
 
+from app.service.analysis_service.schemas.analysis_schema import AnalysisResponse
 from app.exceptions.base import NotFoundError
 
 import logging

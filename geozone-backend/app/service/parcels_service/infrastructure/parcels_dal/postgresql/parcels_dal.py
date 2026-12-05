@@ -76,7 +76,7 @@ class ParcelsRepository:
                         pk.name  AS parking_district,
                         a.adopted_date,
                         a.from_zone,
-                        a.to_zone,
+                        a.to_zone
                     FROM parcels p
                     JOIN zoning z
                         ON ST_Intersects(z.geom, ST_PointOnSurface(p.geom))
@@ -105,7 +105,7 @@ class ParcelsRepository:
                             WHERE ST_Intersects(k.geom, p.geom)
                             LIMIT 1
                         ) pk ON true
-                    WHERE p.id = :parcel_id;
+                    WHERE p.parcel_id = :parcel_id;
                     LIMIT 1
                    """)
         result = await self.__db.execute(sql,{"parcel_id":parcel_id})

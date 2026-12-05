@@ -15,7 +15,9 @@ from app.exceptions.base import (
     NotFoundError,
     AnalysisNotFoundError,
 )
-                                 
+
+import json
+import asyncio
 
 from uuid import UUID
 
@@ -51,11 +53,12 @@ class AnalysisService:
         self,
         repo:AnalysisRepository,
         parcel_service:ParcelsService,
-        analysis_redis_repo:AnalysisCacheRepository
+        analysis_redis_repo:AnalysisCacheRepository,
+        ai: AnthropicAdapter
     ):
         self.__repo = repo
         self.__parcel_service = parcel_service
-        self.__ai = AnthropicAdapter
+        self.__ai = ai
         self.__redis = analysis_redis_repo
 
 
@@ -145,21 +148,6 @@ class AnalysisService:
         except Exception:
             logger.exception("analysis stream failed", parcel_id=str(parcel_id))
             yield 'event: error\ndata: {"message": "analysis failed"}\n\n'
-           
-    async def get_analysis_from_database(self,parcel_id:UUID):
-        """
-        Service layer function grabs analysis from database if the analysis was not stored in the cache
-        """
-        analysis = await self.__repo.get_analysis(parcel_id=parcel_id)
-
-        if analysis is None:
-            logger.warning(f"Analysis not found for parcel id:{parcel_id}")
-            raise NotFoundError(f"Analysis for parcel id:{parcel_id} not found!")
-
-        # if we have the analysis save it in the cache and then return
-        await self.__redis._cache_set()
-
-        return analysis
 
     def build_analysis_prompt(self,parcel_metric: ParcelMetadata,*,nearby: list[ParcelMetadata] | None = None, question: str | None = None,) -> AnalysisPrompt:
         """Convenience entry point for the service: facts, flags, and prompt block."""

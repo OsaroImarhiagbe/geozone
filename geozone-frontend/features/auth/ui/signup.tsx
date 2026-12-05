@@ -1,7 +1,18 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { isAxiosError } from "axios";
+import { toast } from "@/components/ui/toast";
 import { Layers, MapPinned, Orbit, Sparkles } from "lucide-react";
 import { SignupForm } from "@/features/auth/components/signup-form";
+import {
+  signupSchema,
+  getFieldErrors,
+  type SignupErrors,
+  type SignupFields,
+} from "@/features/auth/type/auth-schema";
+import { useSignup } from "../hooks/useAuth";
 
 const features = [
   {
@@ -31,6 +42,76 @@ const zoneChips = [
 ];
 
 export default function SignupPage() {
+  const router = useRouter();
+
+  const [formData, setFormData] = useState<SignupFields>({
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+  const [errors, setErrors] = useState<SignupErrors>({});
+  const [isLoading, setIsLoading] = useState(false);
+
+  const { mutateAsync: register, isPending, isError, error } = useSignup();
+
+  const handleSubmit = async (e: React.SubmitEvent) => {
+    e.preventDefault();
+    if (isLoading) return;
+
+    const parsed = signupSchema.safeParse(formData);
+    if (!parsed.success) {
+      setErrors(getFieldErrors<keyof SignupFields>(parsed.error));
+      return;
+    }
+    setErrors({});
+
+    const { confirmPassword, ...payload } = parsed.data; // confirm never leaves the client
+
+    setIsLoading(true);
+    try {
+      await register({
+        email: payload.email,
+        password: payload.password,
+        name: "emmanuel",
+      }); // { email, password }
+      toast.add({
+        type: "success",
+        description: "Account created, Sign in to start exploring.",
+      });
+      router.push("/login");
+    } catch (err) {
+      const status = isAxiosError(err) ? err.response?.status : undefined;
+
+      if (status === 409) {
+        toast.add({
+          type: "error",
+          description:
+            "Email already registered, Sign in instead, or use a different email.",
+        });
+        setErrors({ email: "An account with this email already exists." });
+      } else if (status === 422 || status === 400) {
+        toast.add({
+          type: "error",
+          description:
+            "Check your details, The email or password wasn't accepted. Review and try again.",
+        });
+      } else if (status === 429) {
+        toast.add({
+          type: "error",
+          description: "Too many attempts, Wait a minute before trying again.",
+        });
+      } else {
+        toast.add({
+          type: "error",
+          description:
+            "Couldn't create your account, Something went wrong on our end. Try again shortly.",
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="grid min-h-svh bg-[#060A11] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Form side */}
@@ -61,7 +142,22 @@ export default function SignupPage() {
               </p>
             </div>
 
-            <SignupForm />
+            <SignupForm
+              email={formData.email}
+              password={formData.password}
+              confirmPassword={formData.confirmPassword}
+              isLoading={isPending}
+              handleSignup={handleSubmit}
+              handleEmail={(val: string) =>
+                setFormData((prev) => ({ ...prev, email: val }))
+              }
+              handlePassword={(val: string) =>
+                setFormData((prev) => ({ ...prev, password: val }))
+              }
+              handleConfirmPassword={(val: string) =>
+                setFormData((prev) => ({ ...prev, confirmPassword: val }))
+              }
+            />
           </div>
         </div>
 
