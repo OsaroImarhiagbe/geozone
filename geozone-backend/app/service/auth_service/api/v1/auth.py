@@ -14,7 +14,7 @@ from app.core.config import settings
 from app.service.auth_service.schemas.auth_schema import (
    LoginRequest,
    RegisterRequest,
-   TokenResponse,
+   AuthResponse,
    RefreshTokenRespone
 )
 from app.exceptions.base import (
@@ -30,8 +30,8 @@ from app.service.auth_service.api.dependencies.dependencies import get_auth_serv
 
 router = APIRouter(tags=["auth"])
 
-@router.post('/login',response_model=TokenResponse,tags=['auth'])
-async def login(service: get_auth_service_dependency,request: LoginRequest,response:Response) -> TokenResponse:
+@router.post('/login',response_model=AuthResponse,tags=['auth'])
+async def login(service: get_auth_service_dependency,request: LoginRequest,response:Response) -> AuthResponse:
    """
     OAuth2 compatible token login, returns an access token
     """
@@ -83,10 +83,8 @@ async def login(service: get_auth_service_dependency,request: LoginRequest,respo
          detail="Internal server error"
       )
 
-
-
-@router.post("/register",response_model=TokenResponse, tags=["auth"])
-async def register(request:RegisterRequest,service:get_auth_service_dependency,response:Response) -> TokenResponse:
+@router.post("/register",response_model=AuthResponse, tags=["auth"])
+async def register(request:RegisterRequest,service:get_auth_service_dependency,response:Response) -> AuthResponse:
    """
    Create a user and generate a jwt token
    """

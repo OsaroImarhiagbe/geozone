@@ -73,7 +73,7 @@ export default function SignupPage() {
         email: payload.email,
         password: payload.password,
         name: "emmanuel",
-      }); // { email, password }
+      });
       toast.add({
         type: "success",
         description: "Account created, Sign in to start exploring.",

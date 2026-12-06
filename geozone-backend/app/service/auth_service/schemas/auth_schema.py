@@ -40,15 +40,15 @@ class UserAuthenticationData(BaseModel):
     user_id:UUID
     email:EmailStr
 
-class Token(BaseModel):
+class AuthUser(BaseModel):
     access_token: str
     refresh_token:str
     user:UserAuthenticationData
 
-class TokenResponse(BaseModel):
+class AuthResponse(BaseModel):
     status:int
     error:str | None = None
-    data: Token
+    data: AuthUser
 
 class TokenPayload(BaseModel):
     sub: str | None = None

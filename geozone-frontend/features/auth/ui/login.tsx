@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { isAxiosError } from "axios";
 import { toast } from "@/components/ui/toast";
@@ -44,8 +43,6 @@ const zoneChips = [
 ];
 
 export default function LoginPage() {
-  const router = useRouter();
-
   const [formData, setFormData] = useState<LoginFields>({
     email: "",
     password: "",
@@ -68,8 +65,6 @@ export default function LoginPage() {
         email: email,
         password: password,
       });
-      // may be check if response is successful then navigate
-      router.push("/"); // adjust to your post-login route
     } catch (err) {
       const status = isAxiosError(err) ? err.response?.status : undefined;
 

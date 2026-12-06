@@ -14,8 +14,8 @@ from app.service.auth_service.infrastructure.auth_dal import (
 from app.service.auth_service.schemas.auth_schema import (
     LoginRequest,
     RegisterRequest,
-    Token,
-    TokenResponse,
+    AuthUser,
+    AuthResponse,
     UserAuthenticationData,
     RefreshResponse
 )
@@ -48,7 +48,7 @@ class AuthService:
     # --------------------------------------------------------------------------
     # Controller Functions
     # -------------------------------------------------------------------------
-    async def login_user(self,request: LoginRequest) -> TokenResponse:
+    async def login_user(self,request: LoginRequest) -> AuthResponse:
         """
         Service Layer function to check user credentials against the database
         """
@@ -76,10 +76,10 @@ class AuthService:
         # first version of the
         refresh_token = self.create_refresh_token(subject=user.id,ver=1) # id coming from database, look into the versioning for refresh token
 
-        return TokenResponse(
+        return AuthResponse(
             status=status.HTTP_200_OK,
             error="",
-            data=Token(
+            data=AuthUser(
                 access_token=access_token,
                 refresh_token=refresh_token,
                 user= UserAuthenticationData(
@@ -89,7 +89,7 @@ class AuthService:
             )
             )
     
-    async def create_user(self,request:RegisterRequest) -> TokenResponse:
+    async def create_user(self,request:RegisterRequest) -> AuthResponse:
         """
         Service layer for user registration
         """
@@ -121,10 +121,10 @@ class AuthService:
         refresh_token = self.create_refresh_token(subject=user.user_id,ver=version) # id coming from database
 
         print('JWT has been created returning to the client......')
-        return TokenResponse(
+        return AuthResponse(
             status=status.HTTP_200_OK,
             error="",
-            data=Token(
+            data=AuthUser(
                 access_token=access_token,
                 refresh_token=refresh_token,
                 user= UserAuthenticationData(

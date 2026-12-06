@@ -1,49 +1,23 @@
 import { create } from "zustand";
-import { useTokenStore } from "@/api/store/useTokenStore";
-import { AuthUser, AuthStatus } from "../type/types";
+import type { AuthState } from "../type/types";
 
-// "loading" is the state on first page load, before we know whether the
-// httpOnly refresh cookie gives us a session. Without it, logged-in users
-// see a logged-out UI flash on every refresh.
-
-interface AuthState {
-  status: AuthStatus;
-  user: AuthUser | null;
-
-  // After login: store the access token and the user together.
-  signIn: (accessToken: string, user: AuthUser) => void;
-  // After bootstrap: the token is already in useTokenStore (the 401
-  // interceptor set it during refresh), so only the user is needed.
-  hydrate: (user: AuthUser) => void;
-  // Clears client state. Logout must also call your backend to clear the
-  // httpOnly refresh cookie; this alone cannot touch it.
-  signOut: () => void;
-}
-
-// Deliberately NOT persisted. The access token lives in memory only and the
-// session is restored from the refresh cookie, so nothing sensitive sits in
-// localStorage.
+// Not persisted: the access token lives in memory only, and the session is
+// restored from the httpOnly refresh cookie on load (see AuthBootstrap).
 export const useAuthStore = create<AuthState>()((set) => ({
-  status: "unauthenticated",
+  isAuthenticated: false,
   user: null,
+  token: null,
 
-  signIn: (accessToken, user) => {
-    useTokenStore.getState().tokenTrigger(accessToken);
-    set({ status: "authenticated", user });
-  },
+  tokenTrigger: (token) => set({ token }),
+  tokenClear: () => set({ token: null }),
 
-  hydrate: (user) => set({ status: "authenticated", user }),
+  signIn: (accessToken, user) =>
+    set({ token: accessToken, user, isAuthenticated: true }),
 
-  signOut: () => {
-    useTokenStore.getState().tokenClear();
-    set({ status: "unauthenticated", user: null });
-  },
+  hydrate: (user) => set({ user, isAuthenticated: true }),
+
+  signOut: () => set({ token: null, user: null, isAuthenticated: false }),
 }));
 
-// Selectors: components subscribe to exactly what they need, so a
-// profile change doesn't re-render everything that only checks login state.
-// isAuthenticated is derived, never stored, so it can't drift from status.
-export const useIsAuthenticated = () =>
-  useAuthStore((s) => s.status === "authenticated");
-export const useAuthStatus = () => useAuthStore((s) => s.status);
+// isAuthenticated is derived from status, never stored, so it can't drift.
 export const useAuthUser = () => useAuthStore((s) => s.user);
