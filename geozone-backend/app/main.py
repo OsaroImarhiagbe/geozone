@@ -22,28 +22,27 @@ from app.core.config import settings
 from app.core.logging.config import configure_logging
 from app.core.logging.middleware import LoggingMiddleware
 
-configure_logging(
-    log_level=settings.log_level,
-    json_logging=settings.environment != "local",
-    service_name="geozone-api",
-    service_version=settings.version,
-    environment=settings.environment,
-)
-logger = structlog.get_logger(__name__)
+# configure_logging(
+#     log_level=settings.log_level,
+#     json_logging=settings.environment != "local",
+#     service_name="geozone-api",
+#     service_version=settings.version,
+#     environment=settings.environment,
+# )
+# logger = structlog.get_logger(__name__)
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    logger.info("app_starting")
-    yield
-    logger.info("app_shutdown")
+# @asynccontextmanager
+# async def lifespan(app: FastAPI):
+#     logger.info("app_starting")
+#     yield
+#     logger.info("app_shutdown")
 
 
 app = FastAPI(
     title=settings.project_name,
     openapi_url=f"{settings.api_v1_str}/openapi.json",
     version="1.0.0",
-    lifespan=lifespan,
 )
 # Define the origins that are allowed to make requests to your API
 origins = [

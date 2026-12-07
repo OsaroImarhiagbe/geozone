@@ -1,3 +1,4 @@
+"use client";
 import * as React from "react";
 import {
   Sidebar,
@@ -10,15 +11,44 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { House, FolderGit, Settings, Orbit } from "lucide-react";
 
-const data = [
-  { title: "Home", icon: House, url: "#", active: true },
-  { title: "Projects", icon: FolderGit, url: "#" },
-  { title: "Settings", icon: Settings, url: "#" },
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  House,
+  Map,
+  Orbit,
+  BookOpen,
+  FileText,
+  Headset,
+  Award,
+  Rocket,
+  Sparkles,
+} from "lucide-react";
+import Link from "next/link";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { useRouter } from "next/navigation";
+const discoverItems = [
+  { title: "Home", icon: House, url: "/dashboard", active: true },
+  { title: "Explore Map", icon: Map, url: "/map" },
+  { title: "Zoning & Codes", icon: BookOpen, url: "/zoning" },
+  { title: "Permits", icon: FileText, url: "/permits" },
+  { title: "311 Services", icon: Headset, url: "/services" },
+  { title: "Licenses", icon: Award, url: "/licenses" },
+  { title: "AI Assistant", icon: Sparkles, url: "/ai" },
 ];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const router = useRouter();
+
   return (
     <Sidebar {...props}>
       <SidebarHeader className="border-b border-white/10 bg-[#070C14] p-4">
@@ -27,17 +57,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <Orbit className="h-4 w-4 text-cyan-300" />
           </div>
           <span className="font-mono text-xl font-bold tracking-tight text-slate-50">
-            GeoZone
+            Civicly AI
           </span>
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="bg-[#070C14] pt-2">
+      <SidebarContent className="flex flex-col bg-[#070C14] p-2">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {data.map((item) => {
+              {discoverItems.map((item) => {
                 const IconComponent = item.icon;
+
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
@@ -48,7 +79,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           : "text-slate-500"
                       }`}
                     >
-                      <IconComponent /> {item.title}
+                      <IconComponent />
+                      {item.title}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
@@ -56,8 +88,46 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-      </SidebarContent>
+        {!isAuthenticated && (
+          <Card className="mt-auto shrink-0 border-white/10 bg-[#172438] text-center shadow-none">
+            <CardHeader className="items-center space-y-3 pb-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-400/10">
+                <Rocket className="h-5 w-5 text-cyan-400" />
+              </div>
 
+              <CardTitle className="text-sm font-semibold text-white">
+                Get the full GeoZone experience
+              </CardTitle>
+
+              <CardDescription className="text-xs leading-relaxed text-slate-400">
+                Create an account to save searches, track applications, and
+                organize properties.
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="pt-0">
+              <Button
+                onClick={() => router.push("/signup")}
+                className="h-10 w-full bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300"
+              >
+                Sign Up
+              </Button>
+            </CardContent>
+
+            <CardFooter className="justify-center pt-0">
+              <p className="text-xs">
+                Already have an account?{" "}
+                <Link
+                  href="/login"
+                  className="font-semibold text-cyan-300 hover:text-cyan-200"
+                >
+                  Login
+                </Link>
+              </p>
+            </CardFooter>
+          </Card>
+        )}
+      </SidebarContent>
       <SidebarFooter className="border-t border-white/10 bg-[#070C14] p-4">
         <div className="flex items-center gap-2 font-mono text-xs text-slate-500">
           <span className="telemetry-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />

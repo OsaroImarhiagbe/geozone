@@ -3,12 +3,15 @@ import { useEffect, useState } from "react";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, Sun } from "lucide-react";
+import { ChevronDown, Sun, CircleUserRound } from "lucide-react";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import Link from "next/link";
 const nav = ["Zoning", "Insights"];
 
 export default function DashboardHeader() {
   const [utc, setUtc] = useState("");
+
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   useEffect(() => {
     const tick = () => setUtc(new Date().toLocaleString().slice(11, 19));
@@ -48,18 +51,21 @@ export default function DashboardHeader() {
         </Button>
 
         <Separator orientation="vertical" className="h-6 bg-white/10" />
-
-        <button className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60">
-          <Avatar className="h-8 w-8 ring-1 ring-cyan-400/40">
-            <AvatarFallback className="bg-[#0B1726] font-mono text-xs text-cyan-200">
-              EI
-            </AvatarFallback>
-          </Avatar>
-          <span className="hidden text-sm font-medium text-slate-100 md:block">
-            Emmanuel I.
-          </span>
-          <ChevronDown className="h-4 w-4 text-slate-500" />
-        </button>
+        {isAuthenticated ? (
+          <button className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60">
+            <Avatar className="h-8 w-8 ring-1 ring-cyan-400/40">
+              <AvatarFallback className="bg-[#0B1726] font-mono text-xs text-cyan-200">
+                EI
+              </AvatarFallback>
+            </Avatar>
+            <span className="hidden text-sm font-medium text-slate-100 md:block">
+              Emmanuel I.
+            </span>
+            <ChevronDown className="h-4 w-4 text-slate-500" />
+          </button>
+        ) : (
+          <CircleUserRound color="#fff" />
+        )}
       </div>
     </header>
   );

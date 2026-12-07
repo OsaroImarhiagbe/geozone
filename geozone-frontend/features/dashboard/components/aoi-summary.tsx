@@ -1,209 +1,172 @@
 "use client";
-import { ArrowRight, Lightbulb, MapPin, Pencil, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  MapPin,
+  Sparkles,
+  Ruler,
+  Building2,
+  Hash,
+  MapPinned,
+} from "lucide-react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 
-import { useSelectedParcels } from "@/features/dashboard/store/useDashboardStore";
+interface Summary {
+  selectedParcel: any;
+  isPending: boolean;
+  parcels: any;
+  handleGenerateAnalysis: () => void;
+}
 
-const tabs = ["Zoning", "Land Use", "Property Details"];
+export default function AOISummary({
+  selectedParcel,
+  isPending,
+  parcels,
+  handleGenerateAnalysis,
+}: Summary) {
+  if (!selectedParcel) {
+    return (
+      <Card className="flex h-full min-h-[350px] items-center justify-center rounded-xl border-white/10 bg-[#111B2B] text-slate-100">
+        <CardContent className="flex flex-col items-center px-6 text-center">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-cyan-400/10">
+            <MapPin className="h-6 w-6 text-cyan-400" />
+          </div>
 
-export default function AOISummary() {
-  const parcels = useSelectedParcels((state) => state.parcels);
+          <h3 className="font-semibold text-white">Select a property</h3>
 
-  const selectedParcel = useMemo(() => {
-    const first = parcels[0];
+          <p className="mt-2 max-w-[240px] text-sm leading-relaxed text-slate-400">
+            Select a parcel on the map to view its zoning classification and
+            property information.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
-    if (!first) return null;
+  const details = [
+    {
+      label: "Parcel ID",
+      value: selectedParcel.pid,
+      icon: Hash,
+    },
+    {
+      label: "Property Address",
+      value: selectedParcel.address,
+      icon: MapPinned,
+    },
+    {
+      label: "Land Area",
+      value: selectedParcel.land_sf
+        ? `${Number(selectedParcel.land_sf).toLocaleString()} sq ft`
+        : "—",
+      icon: Ruler,
+    },
+    {
+      label: "Land Use",
+      value: selectedParcel.land_desc ?? "—",
+      icon: Building2,
+    },
+  ];
 
-    return {
-      pid: first.pid,
-      address: first.address,
-      zone_code: first.zone_code,
-      land_desc: first.land_desc,
-      land_sf: first.land_sf,
-    };
-  }, [parcels]);
   return (
-    <Card className="h-full gap-0 overflow-hidden rounded-lg border border-cyan-400/20 bg-[#0A111C] py-0 text-slate-200 ring-0">
-      <CardHeader className="shrink-0 border-b border-white/10 p-4">
+    <Card className="h-full gap-0 overflow-hidden rounded-xl border-white/10 bg-[#111B2B] py-0 text-slate-100 shadow-none">
+      <CardHeader className="border-b border-white/10 px-4 py-4">
         <div className="flex items-center justify-between">
-          <CardTitle className="font-mono text-lg font-semibold text-slate-50">
-            Parcel Summary
+          <CardTitle className="text-base font-semibold text-white">
+            Property Overview
           </CardTitle>
-
           <Button
-            variant="link"
-            size="sm"
-            className="font-mono text-sm font-bold text-[#FC3D21] hover:cursor-pointer"
+            variant="default"
+            className="w-1/2 bg-white text-black font-mono hover:cursor-pointer"
+            onClick={handleGenerateAnalysis}
+            disabled={!parcels || isPending}
           >
-            Save
+            {isPending ? "Analyzing Parcel..." : "Analyze Parcel"}
           </Button>
+          ;
         </div>
 
-        <div className="mt-3 flex gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-cyan-400/30 bg-cyan-400/10">
-            <MapPin className="h-4 w-4 text-cyan-300" />
+        <div className="mt-3 flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cyan-400/10">
+            <MapPin className="h-5 w-5 text-cyan-400" />
           </div>
 
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="font-mono text-sm font-medium text-slate-50">
-                {selectedParcel?.land_desc ?? "-"}
-              </p>
-              <Pencil className="h-3.5 w-3.5 text-slate-500" />
-            </div>
-
-            <p className="mt-1 font-mono text-xs text-slate-400">
-              12.4 acres&nbsp;&nbsp;•&nbsp;&nbsp;Polygon
+            <p className="text-sm font-semibold text-white">
+              {selectedParcel.address || "Selected Property"}
             </p>
-            {/* <p className="mt-1 font-mono text-xs tabular-nums text-slate-500">
-              {min_lng}° N, {max_lat}° W
-            </p> */}
+            <p className="mt-1 text-xs text-slate-400">
+              Parcel ID: {selectedParcel.pid}
+            </p>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="min-h-0 flex-1 overflow-auto p-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden hover:cursor-pointer">
-        {/* Tabs */}
-        <div className="mb-5 flex gap-2 border-b border-white/10 text-xs">
-          {tabs.map((tab, i) => (
-            <Button
-              key={tab}
-              variant="ghost"
-              className={`font-mono transition-colors hover:cursor-pointer ${
-                i === 0
-                  ? "font-medium text-cyan-300"
-                  : "text-slate-500 hover:text-slate-200"
-              }`}
-            >
-              {tab}
-            </Button>
-          ))}
-        </div>
-
-        {/* Current Zoning */}
-        <div className="rounded-lg border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
-          <div className="flex gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-emerald-400/30 bg-emerald-400/10">
-              <Sparkles className="h-5 w-5 text-emerald-300" />
-            </div>
-
-            <div>
-              <p className="font-mono text-xs font-medium text-emerald-300">
-                Current Zone
-              </p>
-              <p className="mt-0.5 font-mono text-2xl font-semibold text-slate-50">
-                {selectedParcel?.zone_code ?? "-"}
-              </p>
-              <p className="font-mono text-sm text-slate-300">
-                {selectedParcel?.land_desc}
-              </p>
-            </div>
+      <CardContent className="space-y-5 overflow-y-auto p-4">
+        {/* Zoning classification */}
+        <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-emerald-400" />
+            <span className="text-xs font-medium text-emerald-400">
+              Zoning Classification
+            </span>
           </div>
 
-          <p className="mt-3 font-mono text-xs leading-5 text-slate-400">
-            {selectedParcel?.land_desc}
-          </p>
+          <div className="mt-3">
+            <h2 className="text-3xl font-bold tracking-tight text-white">
+              {selectedParcel.zone_code || "—"}
+            </h2>
 
-          <Button
-            variant="link"
-            size="sm"
-            className="mt-2 h-auto p-0 font-mono text-cyan-300 hover:text-cyan-200"
-          >
-            View zoning details
-            <ArrowRight className="ml-1 h-3 w-3" />
-          </Button>
+            <p className="mt-1 text-sm text-slate-300">
+              {selectedParcel.land_desc || "Classification unavailable"}
+            </p>
+          </div>
         </div>
 
-        {/* Key Information */}
-        <div className="mt-6">
-          <h3 className="mb-1 font-mono text-sm font-semibold text-slate-100">
-            Key Zoning Information
+        {/* Property details */}
+        <section>
+          <h3 className="mb-3 text-sm font-semibold text-white">
+            Property Details
           </h3>
 
-          <div className="divide-y divide-white/10">
-            <div className="flex items-center justify-between py-3 text-xs">
-              <span className="text-slate-400">Parcel ID</span>
-              <span className="font-mono font-medium tabular-nums text-cyan-100">
-                {selectedParcel?.pid ?? "—"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3 text-xs">
-              <span className="text-slate-400">Zoning District</span>
-              <span className="font-mono font-medium tabular-nums text-cyan-100">
-                {selectedParcel?.zone_code ?? "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3 text-xs">
-              <span className="text-slate-400">Address</span>
-              <span className="font-mono font-medium tabular-nums text-cyan-100">
-                {selectedParcel?.address ?? "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3 text-xs">
-              <span className="text-slate-400">Land SF</span>
-              <span className="font-mono font-medium tabular-nums text-cyan-100">
-                {selectedParcel?.land_sf ?? "-"}
-              </span>
-            </div>
+          <div className="divide-y divide-white/[0.07]">
+            {details.map((detail) => {
+              const Icon = detail.icon;
+
+              return (
+                <div
+                  key={detail.label}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <div className="flex items-center gap-2 text-slate-400">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="text-xs">{detail.label}</span>
+                  </div>
+
+                  <span className="max-w-[55%] truncate text-right text-xs font-medium text-slate-200">
+                    {detail.value || "—"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
-        </div>
+        </section>
 
-        {/* Nearby Zoning
-        <div className="mt-5">
-          <h3 className="mb-3 font-mono text-sm font-semibold text-slate-100">
-            Nearby Zoning
-          </h3>
-
-          <div className="space-y-3">
-            <NearbyZoning
-              color="bg-red-400"
-              name="C-3 (General Commercial)"
-              distance="0.2 mi"
-            />
-            <NearbyZoning
-              color="bg-yellow-400"
-              name="R-5 (Residential)"
-              distance="0.4 mi"
-            />
-            <NearbyZoning
-              color="bg-purple-400"
-              name="I-1 (Light Industrial)"
-              distance="0.6 mi"
-            />
+        {/* AI information */}
+        <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.05] p-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-cyan-400" />
+            <p className="text-xs font-semibold text-cyan-300">
+              Want to know more?
+            </p>
           </div>
-        </div> */}
 
-        {/* Tip */}
-        <div className="mt-6 flex gap-3 rounded-lg border border-cyan-400/20 bg-cyan-400/[0.06] p-3">
-          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-          <p className="text-xs leading-5 text-cyan-100/80">
-            You can save this AOI to your projects or adjust the boundary for a
-            more detailed analysis.
+          <p className="mt-2 text-xs leading-relaxed text-slate-400">
+            Explore applicable zoning regulations, development restrictions, and
+            permit requirements for this property.
           </p>
         </div>
       </CardContent>
     </Card>
   );
 }
-
-// function NearbyZoning({
-//   color,
-//   name,
-//   distance,
-// }: {
-//   color: string;
-//   name: string;
-//   distance: string;
-// }) {
-//   return (
-//     <div className="flex items-center justify-between text-xs">
-//       <div className="flex items-center gap-2">
-//         <span className={`h-3.5 w-3.5 rounded-sm ${color}`} />
-//         <span className="text-slate-300">{name}</span>
-//       </div>
-//       <span className="font-mono tabular-nums text-slate-500">{distance}</span>
-//     </div>
-//   );
-// }

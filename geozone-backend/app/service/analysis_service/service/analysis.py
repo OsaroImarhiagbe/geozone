@@ -23,7 +23,6 @@ from uuid import UUID
 
 from app.service.analysis_service.schemas.analysis_schema import (
     AnalysisResponse,
-    Flag,
     ParcelFacts,
     AnalysisPrompt,
     Analysis

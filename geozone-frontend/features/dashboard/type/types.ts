@@ -43,6 +43,7 @@ export interface Bounding {
 
 // features/dashboard/type/analysis.ts
 export type SelectedParcel = {
+  parcel_id?: string;
   pid: string;
   address?: string;
   zone_code?: string;

@@ -59,7 +59,6 @@ async def get_analysis(authenticated_user:get_authenticated_user_dependency,parc
       )
 
 
-
 @router.post('/parcels',response_class=StreamingResponse)
 async def analyze_parcel(
     authenticated_user:get_authenticated_user_dependency,
@@ -108,33 +107,3 @@ async def analyze_parcel(
           status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
           detail="Internal Server Error"
        )
-
-
-
-# @router.post("/parcels/{parcel_id}/analysis",response_model=AnalysisResponse,responses={404: {"model": ErrorResponse}, 502: {"model": ErrorResponse}},)
-# async def analyze_parcel(
-#     parcel_id: int,
-#     body: AnalysisRequest | None = None,
-#     _user=Depends(get_current_user),  # auth gate; analysis itself is not user-scoped
-#     service: AnalysisService = Depends(get_analysis_service),
-# ) -> AnalysisResponse:
-#     persona = (body or AnalysisRequest()).persona
-
-#     try:
-#         result = await service.analyze(parcel_id, persona)
-#     except AnalysisGenerationError:
-#         raise HTTPException(
-#             status_code=502,
-#             detail={
-#                 "error": "llm_unavailable",
-#                 "message": "The analysis service is temporarily unavailable. Try again shortly.",
-#                 "retry_after": 30,
-#             },
-#         )
-
-#     if result is None:
-#         raise HTTPException(
-#             status_code=404,
-#             detail={"error": "parcel_not_found", "message": "Parcel not found."},
-#         )
-#     return result

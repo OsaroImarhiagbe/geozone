@@ -1,7 +1,7 @@
 import axios from "axios";
 
 import type { ApiResponse } from "./types/type";
-import { useTokenStore } from "@/api/store/useTokenStore";
+// import { useTokenStore } from "@/api/store/useTokenStore";
 
 const apiClient = axios.create({
   baseURL: process.env.GEOZONE_BACKEND_URL || "http://localhost:8000/api/v1",
@@ -19,7 +19,8 @@ const PUBLIC_ROUTES = ["/(auth)/signup", "/(auth)/login", "/auth/refresh"];
 apiClient.interceptors.request.use((config) => {
   const isPublic = PUBLIC_ROUTES.some((route) => config.url?.includes(route));
   if (!isPublic) {
-    const access_token = useTokenStore.getState().token;
+    // const access_token = useTokenStore.getState().token;
+    const access_token = "11223";
     if (access_token) {
       config.headers.Authorization = `Bearer ${access_token}`;
     }
@@ -42,11 +43,11 @@ apiClient.interceptors.response.use(
           {},
           { withCredentials: true },
         );
-        useTokenStore.getState().tokenTrigger(data.access_token);
+        // useTokenStore.getState().tokenTrigger(data.access_token);
         original.headers.Authorization = `Bearer ${data.access_token}`;
         return apiClient(original); // retry the original request
       } catch {
-        useTokenStore.getState().tokenClear();
+        // useTokenStore.getState().tokenClear();
         window.location.href = "/login"; // or dispatch a logout event
       }
     }

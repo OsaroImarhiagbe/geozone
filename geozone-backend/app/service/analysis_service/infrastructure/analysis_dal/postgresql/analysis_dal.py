@@ -11,7 +11,6 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from app.service.analysis_service.infrastructure.models.analysis import Analysis
 from app.service.analysis_service.schemas.analysis_schema import(
     AnalysisResponse,
-    Flag,
     ParcelFacts,
 )
 
@@ -40,47 +39,47 @@ class AnalysisRepository:
             that was rolled back.
                     """
             
-            meta = response.meta
+            # meta = response.meta
 
-            values = {
-                "parcel_id": response.facts.parcel_id,
-                "persona": meta.persona.value,
-                "ordinance_version": meta.ordinance_version,
-                "prompt_version": meta.prompt_version,
-                "model": meta.model,
-                "status": response.status,
-                "facts": response.facts.model_dump(mode="json"),
-                "flags": [f.model_dump(mode="json") for f in response.flags],
-                "analysis": (
-                    response.analysis.model_dump(mode="json") if response.analysis else None
-                ),
-                "data_freshness": [d.model_dump(mode="json") for d in meta.data_freshness],
-                "generated_at": meta.generated_at,
-            }
+            # values = {
+            #     "parcel_id": response.facts.parcel_id,
+            #     "persona": meta.persona.value,
+            #     "ordinance_version": meta.ordinance_version,
+            #     "prompt_version": meta.prompt_version,
+            #     "model": meta.model,
+            #     "status": response.status,
+            #     "facts": response.facts.model_dump(mode="json"),
+            #     "flags": [f.model_dump(mode="json") for f in response.flags],
+            #     "analysis": (
+            #         response.analysis.model_dump(mode="json") if response.analysis else None
+            #     ),
+            #     "data_freshness": [d.model_dump(mode="json") for d in meta.data_freshness],
+            #     "generated_at": meta.generated_at,
+            # }
 
-            stmt = pg_insert(ParcelAnalysis).values(**values)
-            stmt = stmt.on_conflict_do_update(
-                constraint="uq_parcel_analysis_variant",
-                set_={
-                    "model": stmt.excluded.model,
-                    "status": stmt.excluded.status,
-                    "facts": stmt.excluded.facts,
-                    "flags": stmt.excluded.flags,
-                    "analysis": stmt.excluded.analysis,
-                    "data_freshness": stmt.excluded.data_freshness,
-                    "generated_at": stmt.excluded.generated_at,
-                },
-            )
+            # stmt = pg_insert(ParcelAnalysis).values(**values)
+            # stmt = stmt.on_conflict_do_update(
+            #     constraint="uq_parcel_analysis_variant",
+            #     set_={
+            #         "model": stmt.excluded.model,
+            #         "status": stmt.excluded.status,
+            #         "facts": stmt.excluded.facts,
+            #         "flags": stmt.excluded.flags,
+            #         "analysis": stmt.excluded.analysis,
+            #         "data_freshness": stmt.excluded.data_freshness,
+            #         "generated_at": stmt.excluded.generated_at,
+            #     },
+            # )
 
-            await session.execute(stmt)
-            await session.commit()
+            # await session.execute(stmt)
+            # await session.commit()
 
-            key = cache_key(
-                values["parcel_id"], values["persona"],
-                values["ordinance_version"], values["prompt_version"],
-            )
-            await _cache_set(redis, key, response)
-            return response
+            # key = cache_key(
+            #     values["parcel_id"], values["persona"],
+            #     values["ordinance_version"], values["prompt_version"],
+            # )
+            # await _cache_set(redis, key, response)
+            # return response
     
     async def get_analysis(self,parcel_id:UUID) -> AnalysisResponse | None:
         """ Database layer function queries analysis table for analysis by parcel id"""
