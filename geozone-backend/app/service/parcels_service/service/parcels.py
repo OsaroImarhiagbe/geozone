@@ -43,27 +43,25 @@ class ParcelsService:
 
         return features
 
-    async def get_parcel_by_id(self,parcel_id:ParcelIdStr):
+    async def get_parcel_by_id(self,pid:ParcelIdStr) -> ParcelIdStr:
         """
         Service layer function to grab a parcel by the its pid (parcel_id)
         """
 
-        if not ParcelIdStr(parcel_id=parcel_id): # this check is probably redundant
-            logger.warning(f"{parcel_id} is invalid format")
-            raise InvalidFormatError(f"{parcel_id} is invlaid format")
         # Add a logger here
 
-        # grab the parcel by the id and return it
-        parcelId = await self.__repo.get_parcel_by_id(parcel_id)
+        # step 1: grab the parcel by the id and return it
+        parcel_pid = await self.__repo.get_parcel_by_id(pid)
 
-        if parcelId is None:
-            logger.warning(f"{parcel_id} not found!")
-            raise NotFoundError(f"{parcel_id} not found!")
-        ## I think add a logger here
+        #step 2: if we can't find the parcel by the pid return Not Found Error
+        if parcel_pid is None:
+            logger.warning(f"{pid} not found!")
+            raise NotFoundError(f"{pid} not found!")
 
-        return parcelId
+        #step 3: return parcel pid if we found the parcel
+        return parcel_pid
 
-    async def get_parcel_metrics_and_facts(self,parcel_id:str) -> ParcelMetadata:
+    async def get_parcel_metrics_and_facts(self,parcel_pid:ParcelIdStr) -> ParcelMetadata:
 
         """
         Based on the parcel_id gather the corresponding metrics for that parcel. Return in
@@ -71,15 +69,15 @@ class ParcelsService:
         """
 
         # step 1: grab the parcel by the
-        parcelID = await self.get_parcel_by_id(parcel_id=parcel_id)
+        parcelPID = await self.get_parcel_by_id(pid=parcel_pid)
 
         #step 2: grab zoning,heights, historic,and parking metrics compare them with parcel coorindates
-        metric = await self.__repo.get_parcel_information(parcel_id=parcelID)
+        metric = await self.__repo.get_parcel_information(pid=parcelPID)
 
-        # step 3: transform result into correct data format
+        # step 3: raise Not Found Error if metric can not be gather, might be raising wrong error
         if metric is None:
-            logger.warning('metric could not be compounded')
-            raise NotFoundError(f"{parcel_id} metric could not be compounded!")
+            logger.warning('Parcel Service: metric could not be compounded')
+            raise NotFoundError(f"{parcel_pid} metric could not be compounded!")
 
         return metric
 

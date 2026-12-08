@@ -3,7 +3,7 @@ import axios from "axios";
 import type { ApiResponse } from "./types/type";
 // import { useTokenStore } from "@/api/store/useTokenStore";
 
-const apiClient = axios.create({
+export const apiClient = axios.create({
   baseURL: process.env.GEOZONE_BACKEND_URL || "http://localhost:8000/api/v1",
   timeout: 10_000,
   withCredentials: true, // sends your httpOnly refresh token cookie automatically
@@ -20,7 +20,7 @@ apiClient.interceptors.request.use((config) => {
   const isPublic = PUBLIC_ROUTES.some((route) => config.url?.includes(route));
   if (!isPublic) {
     // const access_token = useTokenStore.getState().token;
-    const access_token = "11223";
+    const access_token = "";
     if (access_token) {
       config.headers.Authorization = `Bearer ${access_token}`;
     }

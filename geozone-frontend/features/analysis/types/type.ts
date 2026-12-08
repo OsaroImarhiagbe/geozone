@@ -3,7 +3,7 @@
 export type GenerateAnalysisParams = {
   parcelId: string;
   signal: AbortSignal;
-  onResult?: (data: AnalysisResponse) => void;
+  onPartial: (data: AnalysisResponse) => void;
 };
 export type Citation = { id: string; section: string; quote?: string | null };
 type Standard = {

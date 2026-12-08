@@ -1,9 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 
-from geoalchemy2.functions import ST_Intersects, ST_MakeEnvelope
 
-from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelMetadata)
+
+from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelMetadata,ParcelIdStr)
 
 from app.core.config import Settings
 
@@ -46,7 +46,7 @@ class ParcelsRepository:
         result = await self.__db.execute(sql, params)
         return result.scalar_one()
 
-    async def get_parcel_by_id(self,parcel_id:str) -> str:
+    async def get_parcel_by_id(self,pid:ParcelIdStr) -> ParcelIdStr | None:
         """
         Grab a parcel by its id and return.
         """
@@ -54,63 +54,68 @@ class ParcelsRepository:
         sql = text("""
             SELECT parcel_id
             FROM parcels
-            WHERE pid = :parcel_id
+            WHERE pid = :pid
         """)
 
-        result = await self.__db.execute(sql,{"pid":parcel_id})
+        result = await self.__db.execute(sql,{"pid":pid})
 
         ## may need to loop to get results
         return result.scalar_one_or_none()
 
-    async def get_parcel_information(self,parcel_id:str) -> ParcelMetadata:
-        sql = text(f"""
-                   SELECT
-                        p.parcel_id,
-                        p.zone_code,
-                        p.address,
-                        c.description AS zone_description,
-                        z.ordinance_number,
-                        ST_Area(ST_Transform(p.geom,{settings.srid})) AS lot_area_sqft,
-                        hd.name  AS height_district,
-                        hist.name AS historic_district,
-                        pk.name  AS parking_district,
-                        a.adopted_date,
-                        a.from_zone,
-                        a.to_zone
-                    FROM parcels p
-                    JOIN zoning z
-                        ON ST_Intersects(z.geom, ST_PointOnSurface(p.geom))
-                    LEFT JOIN zoning_land_use_codes c
-                        ON c.code = z.zone_code
-                    LEFT JOIN zoning_map_amendments a
-                        ON a.ordinance_number = z.ordinance_number
-                    LEFT JOIN LATERAL (
-                            SELECT
-                                name
-                            FROM height_districts h
-                            WHERE ST_Intersects(h.geom, p.geom)
-                            LIMIT 1
-                        ) hd ON true
-                        LEFT JOIN LATERAL (
-                            SELECT 
-                                name 
-                            FROM historic_districts h
-                            WHERE ST_Intersects(h.geom, p.geom)
-                            LIMIT 1
-                        ) hist ON true
-                        LEFT JOIN LATERAL (
-                            SELECT
-                                name
-                            FROM parking_districts k
-                            WHERE ST_Intersects(k.geom, p.geom)
-                            LIMIT 1
-                        ) pk ON true
-                    WHERE p.parcel_id = :parcel_id;
-                    LIMIT 1
-                   """)
-        result = await self.__db.execute(sql,{"parcel_id":parcel_id})
+    async def get_parcel_information(self,pid:ParcelIdStr) -> ParcelMetadata | None:
+        sql = text("""
+            SELECT
+                p.parcel_id,
+                p.id,
+                p.address,
+                z.zone_code,
+                c.description AS zone_description,
+                z.ordinance_number,
+                ST_Area(ST_Transform(p.geom, CAST(:srid AS integer))) AS lot_area_sqft,
+                ov.overlays,
+                am.adopted_date, am.from_zone, am.to_zone, am.has_proffer
+            FROM parcels p
+            JOIN LATERAL (
+                SELECT zn.zone_code, zn.ordinance_number
+                FROM zoning zn
+                WHERE ST_Intersects(zn.geom, ST_PointOnSurface(p.geom))
+                ORDER BY ST_Area(ST_Intersection(zn.geom, p.geom)) DESC
+                LIMIT 1
+            ) z ON true
+            LEFT JOIN zoning_land_use_codes c ON c.code = z.zone_code
+            LEFT JOIN LATERAL (
+                SELECT a.adopted_date, a.from_zone, a.to_zone, a.has_proffer
+                FROM zoning_map_amendments a
+                WHERE a.ordinance_number = z.ordinance_number
+                ORDER BY a.adopted_date DESC
+                LIMIT 1
+            ) am ON true
+            LEFT JOIN LATERAL (
+                SELECT COALESCE(
+                    json_agg(json_build_object('layer', layer, 'name', name, 'overlap_pct', round(pct::numeric, 1))
+                            ORDER BY pct DESC), '[]'::json) AS overlays
+                FROM (
+                    SELECT 'height' AS layer, h.name,
+                        100 * ST_Area(ST_Intersection(h.geom, p.geom)) / ST_Area(p.geom) AS pct
+                    FROM height_districts h WHERE ST_Intersects(h.geom, p.geom)
+                    UNION ALL
+                    SELECT 'historic', h.name,
+                        100 * ST_Area(ST_Intersection(h.geom, p.geom)) / ST_Area(p.geom)
+                    FROM historic_districts h WHERE ST_Intersects(h.geom, p.geom)
+                    UNION ALL
+                    SELECT 'parking', k.name,
+                        100 * ST_Area(ST_Intersection(k.geom, p.geom)) / ST_Area(p.geom)
+                    FROM parking_districts k WHERE ST_Intersects(k.geom, p.geom)
+                ) x
+                WHERE pct > 1
+            ) ov ON true
+            WHERE p.pid = :pid
+            """)
 
-        return result.scalar_one_or_none()
+        result = await self.__db.execute(sql, {"pid": pid, "srid": settings.srid})
+        row = result.mappings().first()   # None if no parcel -> raise NotFoundError
+
+        return ParcelMetadata.model_validate(row) if row is not None else None
     
     async def get_parcel_facts(self):
         """Return computed facts for a parcel, or None if the parcel doesn't exist."""

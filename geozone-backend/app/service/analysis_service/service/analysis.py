@@ -103,27 +103,25 @@ class AnalysisService:
 
     async def prepare_analysis(self,parcel:AnalysisRequest) -> Analysis:
         """
-              Calls analysis serive to grab analysis of a parcel by its id.
+              Prepare AI analysis for a given parcel
            
-                 Calls Analysis  Servivce (function level)
+                 Calls Parcel Servivceto grab the metrics and facts of the given parcel
            
                  Args:
-                       parcel_id: The unique integer identifier for the parcel.
-                       analysis service has a dependency function call.
+                       parcel: Analysis Request contains pid and parcel_id
            
                  Returns:
-                       A analysis for parcel from cache or database
+                       A prompt that would be sent to the LLM
            
                  Raises:
-                       NotFoundErrorr: If `parcel_id` is not a positive integer.
-                       AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
+                       NotFoundErrorr: If the metric or facts can not be generated for the given parcel.
         """
         #step 1: call parcel service to get metrics and facts of the given parcel
-        parcel_metric = await self.__parcel_service.get_parcel_metrics_and_facts(parcel_id=parcel.parcel_id)
+        parcel_metric = await self.__parcel_service.get_parcel_metrics_and_facts(parcel_pid=parcel.pid)
 
         # step 2: if no metric can be generated raise custom error
         if parcel_metric is None: # might be returning wrong error
-            logger.warning("parcel metric not found",parcel_metri=parcel_metric)
+            logger.warning("Analysis Service: parcel metric not found",parcel_metri=parcel_metric)
             raise NotFoundError('No metrics for this parcel')
 
         # step 3: Build the prompt for Claude LLM API
@@ -133,6 +131,20 @@ class AnalysisService:
         return Analysis(prompt=prompt)
 
     async def stream_analysis(self, parcel_id, prompt):
+        """
+            Prepare AI analysis for a given parcel
+        
+                Calls Parcel Servivceto grab the metrics and facts of the given parcel
+        
+                Args:
+                    parcel: Analysis Request contains pid and parcel_id
+        
+                Returns:
+                    A prompt that would be sent to the LLM
+        
+                Raises:
+                    NotFoundErrorr: If the metric or facts can not be generated for the given parcel.
+        """
         buf = []
         try:
             async for chunk in self.__ai.stream_message(prompt):
@@ -222,6 +234,129 @@ class AnalysisService:
     def _section(self,tag: str, fields: dict) -> str:
         lines = [f"{k}: {v}" for k, v in fields.items() if v is not None]
         return f"<{tag}>\n" + "\n".join(lines) + f"\n</{tag}>"
+
+    def _norm(s: str) -> str:
+        return " ".join(s.lower().split())
+
+
+    def _numbers(s: str) -> set[str]:
+        return set(NUM_RE.findall(s.replace(",", "")))
+
+
+    def tool_input(final_message) -> dict | None:
+        """Pull the forced-tool payload out of the final Anthropic message."""
+        for block in final_message.content:
+            if block.type == "tool_use":
+                return block.input
+        return None
+
+    def validate_and_ground(
+        self,
+        raw: dict | str,
+        sections: dict[str, str],   # {"Sec. 5-306": "full section text", ...} (what you retrieved)
+        facts: ParcelFacts,         # straight from SQL, never from the LLM
+    ) -> AnalysisResponse:
+        # 1. parse + schema-validate (the model_validator also rejects unknown citation ids)
+        try:
+            payload = raw if isinstance(raw, dict) else json.loads(raw)
+            content = AnalysisContent.model_validate(payload)
+        except (json.JSONDecodeError, ValidationError) as e:
+            raise AnalysisValidationError(str(e)) from e
+
+        dropped: list[str] = []
+
+        # 2. keep only citations that point at a section we actually retrieved
+        valid = {}
+        for c in content.citations:
+            text = sections.get(c.section)
+            if text is None:
+                dropped.append(f"citation to {c.section}")
+                continue
+            if c.quote and _norm(c.quote) not in _norm(text):
+                c = c.model_copy(update={"quote": None})  # keep the cite, drop the unverifiable quote
+            valid[c.id] = c
+
+        def live_ids(ids: list[str]) -> list[str]:
+            return [i for i in ids if i in valid]
+
+        def cited_text(ids: list[str]) -> str:
+            return " ".join(sections[valid[i].section] for i in ids)
+
+        standards = []
+        for s in content.development_standards:
+            ids = live_ids(s.citation_ids)
+            if not ids:
+                dropped.append(s.label)
+                continue
+            if not _numbers(s.value) <= _numbers(cited_text(ids)):
+                dropped.append(f"{s.label} (figure not found in cited text)")
+                continue
+            standards.append(s.model_copy(update={"citation_ids": ids}))
+
+        # 4. uses: must cite
+        def ground_uses(items):
+            out = []
+            for u in items:
+                ids = live_ids(u.citation_ids)
+                if ids:
+                    out.append(u.model_copy(update={"citation_ids": ids}))
+                else:
+                    dropped.append(u.use)
+            return out
+
+        permitted = ground_uses(content.permitted_uses)
+        conditional = ground_uses(content.conditional_uses)
+        prohibited = ground_uses(content.prohibited_uses)
+
+        # 5. overlays: the overlay itself comes from SQL, so keep the item and only strip dead cites
+        overlays = [
+            o.model_copy(update={"citation_ids": live_ids(o.citation_ids)})
+            for o in content.overlay_effects
+        ]
+
+        # 6. only ship citations something still references
+        used = {
+            i
+            for grp in (standards, permitted, conditional, prohibited, overlays)
+            for item in grp
+            for i in item.citation_ids
+        }
+        citations = [c for cid, c in valid.items() if cid in used]
+
+        # 7. surface what was removed, and lower confidence if a lot was
+        total = (
+            len(content.development_standards)
+            + len(content.permitted_uses)
+            + len(content.conditional_uses)
+            + len(content.prohibited_uses)
+        )
+        open_questions = list(content.open_questions) + [
+            f"Could not verify against the ordinance text: {d}" for d in dropped
+        ]
+        confidence = content.confidence
+        if dropped and total and len(dropped) / total >= 0.3:
+            confidence = {"high": "medium", "medium": "low", "low": "low"}[confidence]
+        if dropped:
+            logger.warning("grounding dropped claims", dropped=dropped)
+
+        grounded = content.model_copy(
+            update={
+                "development_standards": standards,
+                "permitted_uses": permitted,
+                "conditional_uses": conditional,
+                "prohibited_uses": prohibited,
+                "overlay_effects": overlays,
+                "open_questions": open_questions,
+                "confidence": confidence,
+                "citations": citations,
+            }
+        )
+        return AnalysisResponse(
+            facts=facts,
+            analysis=grounded,
+            prompt_version=PROMPT_VERSION,
+            generated_at=datetime.now(timezone.utc).isoformat(),
+        )
 
     
     # def build_flags(self,facts: ParcelFacts) -> list[Flag]:

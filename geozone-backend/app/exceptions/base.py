@@ -23,3 +23,6 @@ class ForbiddenError(AppError):
 
 class AnalysisNotFoundError(AppError):
     pass
+
+class AnalysisValidationError(AppError):
+    pass

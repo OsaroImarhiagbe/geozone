@@ -13,6 +13,11 @@ import { useSelectedParcels } from "@/features/dashboard/store/useDashboardStore
 import { useParcelAnalysis } from "@/features/analysis/hooks/useAnalysis";
 import { Button } from "@/components/ui/button";
 
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { toast } from "sonner";
+
+import { AnalysisResponse } from "@/features/analysis/types/type";
+
 export default function MapExplorerPage() {
   const parcels = useSelectedParcels((state) => state.parcels);
   const selectedParcel = useMemo(() => {
@@ -32,7 +37,17 @@ export default function MapExplorerPage() {
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [isAnalysisOpen, setIsAnalysisOpen] = useState(false);
 
-  const { mutateAsync, isPending, isError, error } = useParcelAnalysis();
+  // setting analysis data from backend
+  const [analysis, setAnalysis] = useState<AnalysisResponse | null>(null);
+
+  const controllerRef = useRef<AbortController | null>(null);
+
+  const { mutateAsync, data, isPending, isError, error, reset } =
+    useParcelAnalysis(setAnalysis);
+
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  const AnalysisData = data ?? analysis;
 
   // Automatically show the summary when a parcel is selected.
   useEffect(() => {
@@ -43,21 +58,35 @@ export default function MapExplorerPage() {
       setIsSummaryOpen(false);
       setIsAnalysisOpen(false);
     }
-  }, [selectedParcel?.pid, selectedParcel]);
+  }, [selectedParcel]);
 
   const openAnalysis = () => {
     if (!selectedParcel) return;
     setIsAnalysisOpen(true);
   };
 
-  const controllerRef = useRef<AbortController | null>(null);
-
-  const abort = useCallback(() => {
+  // Cancel the active request.
+  const abortAnalysis = useCallback(() => {
     controllerRef.current?.abort();
     controllerRef.current = null;
-    // mutate.reset();
-  }, []);
 
+    // Reset TanStack's mutation state.
+    reset();
+  }, [reset]);
+
+  // Cancel the request when the selected parcel changes.
+  const previousParcelRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const currentParcelId = selectedParcel?.pid ?? null;
+
+    if (previousParcelRef.current !== currentParcelId) {
+      abortAnalysis();
+      previousParcelRef.current = currentParcelId;
+    }
+  }, [selectedParcel?.pid, abortAnalysis]);
+
+  // Cancel when the page unmounts.
   useEffect(() => {
     return () => {
       controllerRef.current?.abort();
@@ -65,15 +94,26 @@ export default function MapExplorerPage() {
   }, []);
 
   const handleGenerateAnalysis = useCallback(async () => {
-    if (!selectedParcel?.pid || isPending) return;
+    if (!isAuthenticated) {
+      toast.error(
+        "Login or create an account to generate analysis of the given parcel",
+        {
+          position: "top-right",
+        },
+      );
+      return;
+    }
 
-    // Cancel any previous parcel analysis.
+    if (!selectedParcel?.pid) return;
+
+    // Cancel any previous request.
     controllerRef.current?.abort();
 
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    // mutation.reset();
+    // Reset previous mutation status.
+    reset();
 
     try {
       await mutateAsync({
@@ -84,8 +124,14 @@ export default function MapExplorerPage() {
       if (error instanceof Error && error.name === "AbortError") {
         return;
       }
+
+      // Handle non-abort errors through mutation.error.
+    } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+      }
     }
-  }, [isPending, mutateAsync, selectedParcel]);
+  }, [isAuthenticated, selectedParcel, mutateAsync, reset]);
 
   const bothPanelsOpen = isSummaryOpen && isAnalysisOpen;
 
@@ -229,7 +275,11 @@ export default function MapExplorerPage() {
           </div>
 
           <div className="min-h-0 flex-1 overflow-hidden">
-            <AnalysisChat />
+            <AnalysisChat
+              analysis={AnalysisData}
+              isPending={isPending}
+              error={error}
+            />
           </div>
         </section>
       )}

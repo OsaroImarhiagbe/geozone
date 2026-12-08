@@ -96,6 +96,28 @@ class AnalysisRepository:
 
         return result.scalar_one_or_none()
 
+
+    # async def save(self, parcel_id, result: AnalysisResponse, usage: dict | None = None) -> None:
+    #     """
+    #     Postgres is the source of truth, Redis is best-effort.
+    #     Postgres failure raises (caller decides); Redis failure is logged and swallowed.
+    #     """
+    #     await self.__repo.upsert_analysis(          # opens its OWN short-lived session
+    #         parcel_id=parcel_id,
+    #         prompt_version=PROMPT_VERSION,
+    #         payload=result.model_dump(mode="json"),
+    #         model=settings.model,
+    #         usage=usage,
+    #     )
+    #     try:
+    #         await self.__cache.set(
+    #             self.cache_key(parcel_id),
+    #             result.model_dump_json(),
+    #             ex=CACHE_TTL_SECONDS,
+    #         )
+    #     except RedisError:
+    #         logger.warning("analysis cache write failed", parcel_id=str(parcel_id))
+
     
 
 

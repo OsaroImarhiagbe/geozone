@@ -85,7 +85,8 @@ async def analyze_parcel(
       # send parcel_id to analysis service
       response = await analysis_service.prepare_analysis(parcel=request)
       return StreamingResponse(
-        analysis_service.stream_analysis(request.parcel_id, response.prompt),
+        content=analysis_service.stream_analysis(request.parcel_id, response.prompt),
+        status_code=status.HTTP_200_OK,
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

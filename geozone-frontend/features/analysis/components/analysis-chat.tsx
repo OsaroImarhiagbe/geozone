@@ -5,10 +5,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import AnalysisCard from "@/features/analysis/components/analysis-card";
 
-import { useParcelAnalysis } from "@/features/analysis/hooks/useAnalysis";
+interface AnalysisChatProp {
+  analysis: any;
+  isPending: boolean;
+  error: any;
+}
 
-export default function AnalysisChat() {
-  const { data: analysis, isPending, isError, error } = useParcelAnalysis();
+export default function AnalysisChat({
+  analysis,
+  isPending,
+  error,
+}: AnalysisChatProp) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ScrollArea className="min-h-0 flex-1">

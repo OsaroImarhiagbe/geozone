@@ -1,53 +1,44 @@
-import { AnalysisResponse } from "../types/type";
-import { consumeSSE } from "@/features/analysis/service/sse";
 import { GenerateAnalysisParams } from "../types/type";
-
-import { api } from "@/api/apiClient";
+import { parse } from "partial-json";
+import { apiClient } from "@/api/apiClient";
 
 export const AnalysisService = {
   generateParcelAnalysis: async ({
     parcelId,
     signal,
+    onPartial,
   }: GenerateAnalysisParams) => {
-    const response = await api.post(
+    const response = await apiClient.post<ReadableStream<BufferSource>>(
       "/analysis/parcels",
-      { parcelId: parcelId },
-      { withCredentials: true },
-    );
-
-    // if (!response) {
-    //   if (response.status === 404) {
-    //     throw new Error("No zoning data found for this parcel.");
-    //   }
-
-    //   if (response.status === 429) {
-    //     throw new Error("Too many requests. Please try again later.");
-    //   }
-
-    //   throw new Error("Unable to generate parcel analysis.");
-    // }
-
-    let result: AnalysisResponse | undefined;
-
-    await consumeSSE(
-      response,
-      ({ event, data }) => {
-        if (event === "result") {
-          result = data as AnalysisResponse;
-        }
-
-        if (event === "error") {
-          const message = (data as { message?: string }).message;
-          throw new Error(message ?? "Analysis generation failed.");
-        }
+      { parcelId },
+      {
+        adapter: "fetch",
+        responseType: "stream",
+        withCredentials: true,
+        signal,
+        timeout: 0,
       },
-      signal,
     );
+    const reader = response.data
+      .pipeThrough(new TextDecoderStream())
+      .getReader();
+    let buffer = "",
+      json = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const lines = buffer.split("\n");
+      buffer = lines.pop()!;
 
-    if (!result) {
-      throw new Error("The analysis stream ended without a result.");
+      for (const l of lines) {
+        const event = JSON.parse(l);
+        if (event.type === "error") throw new Error(event.message);
+        if (event.type === "done") return event.data;
+        json += event.text;
+        if (json.trim()) onPartial(parse(json));
+      }
     }
-
-    return result;
+    throw new Error("Stream ended early");
   },
 };

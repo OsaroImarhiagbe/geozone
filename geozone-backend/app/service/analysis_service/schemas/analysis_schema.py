@@ -30,14 +30,6 @@ class AnalysisPrompt:
 class AnalysisRequest(BaseModel):
     parcel_id: UUID
     pid: ParcelIdStr
-    address: str
-    zone_code: str
-    land_desc: str
-    land_sf:str
-
-
-
-
 
 class Citation(BaseModel):
     id: str                      # "c1", "c2"...
