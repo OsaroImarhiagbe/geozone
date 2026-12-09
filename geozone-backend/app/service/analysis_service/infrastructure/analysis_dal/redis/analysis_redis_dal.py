@@ -1,45 +1,44 @@
 from app.infrastructure.redis import RedisClient
 
-from app.service.analysis_service.schemas.analysis_schema import AnalysisResponse
-from app.exceptions.base import NotFoundError
+from app.service.analysis_service.schemas.analysis_schema import (
+    AnalysisEnvelope,
+)
+from app.core.config import Settings
+from redis.exceptions import RedisError
+import structlog
 
-import logging
+logger = structlog.get_logger(__name__)
+settings = Settings()
 
-logger = logging.getLogger(__name__)
+CACHE_TTL_SECONDS = 60 * 60 * 24 * 7
 
 class AnalysisCacheRepository:
     def __init__(self, redis: RedisClient):
-        self.__client = redis
+        self._client = redis
 
 
-    def cache_key(self,parcel_id: int,user_id:str) -> str:
-        return f"geozone:ai-anlysis:v1:user:{user_id}:parcel:{parcel_id}"
-        #geozone:ai-analysis:v1:user:{user_id}:parcel:{parcel_id}:{input_hash}
-
+    @staticmethod
+    def _cache_key(parcel_id: str) -> str:
+         return f"geozone:analysis:{settings.prompt_version}:{settings.ordinance_version}:{parcel_id}"
     
-    async def _cache_get(self,key: str) -> AnalysisResponse | None:
-            # grab item based of key in redis
-            raw = await self.__client.get(key)
+    async def _read_cache(self, parcel_id: str) -> AnalysisEnvelope | None:
+           key = self._cache_key(parcel_id)
+           try:
+               if raw := await self._client.get(key):
+                   return AnalysisEnvelope.model_validate_json(raw)
+           except RedisError:
+               logger.warning("analysis cache read failed", parcel_id=parcel_id)
 
-            if raw is None:
-                logger.warning(f"item with key:{key} not found")
-                raise NotFoundError(f"item with key:{key} not found in ")
-        # try:
-        # except RedisError:
-        #     logger.warning("Redis GET failed for %s", key, exc_info=True)
-        #     return None
-        # try:
-        #     return AnalysisResponse.model_validate_json(raw)
-        # except ValueError:
-        #     # Schema changed or corrupt entry: treat as a miss and drop it
-        #     logger.warning("Invalid cached analysis at %s, evicting", key)
-        #     try:
-        #         await redis.delete(key)
-        #     except RedisError:
-        #         pass
-        #     return None
-    async def _cache_set(self,key: str, response: AnalysisResponse) -> None:
-        try:
-            await self.__client.set(key, response.model_dump_json(), ex=CACHE_TTL_SECONDS)
-        except RedisError:
-            logger.warning("Redis SET failed for %s", key, exc_info=True)
+        ## review this code tomorrow 
+           payload = await self._repo.get(parcel_id, settings.prompt_version,settings.ordinance_version)
+           if payload is None:
+               return None
+           envelope = AnalysisEnvelope.model_validate(payload)
+           await self._write_cache(key, envelope)
+           return envelope
+    
+    async def _write_cache(self, key: str, envelope: AnalysisEnvelope) -> None:
+            try:
+                await self._client.set(key, envelope.model_dump_json(), ex=CACHE_TTL_SECONDS)
+            except RedisError:
+                logger.warning("analysis cache write failed", key=key)

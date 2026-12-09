@@ -1,9 +1,16 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 
+from sqlalchemy.dialects.postgresql import insert
 
 
+
+from app.service.analysis_service.schemas.analysis_schema import (
+    OrdinanceSectionIn,
+    OrdinanceSectionRead,
+)
 from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelMetadata,ParcelIdStr)
+from app.service.parcels_service.infrastructure.models import OrdinanceSection
 
 from app.core.config import Settings
 
@@ -11,7 +18,7 @@ settings = Settings()
 
 class ParcelsRepository:
     def __init__(self, db: AsyncSession):
-        self.__db = db
+        self._db = db
         
     async def get_parcels_geojson(self, bbox: ParcelQuery, limit: int = 20000) -> str:
         where = (
@@ -43,7 +50,7 @@ class ParcelsRepository:
         params = {"limit": limit}
         if bbox.has_bbox:
             params.update(bbox.model_dump())
-        result = await self.__db.execute(sql, params)
+        result = await self._db.execute(sql, params)
         return result.scalar_one()
 
     async def get_parcel_by_id(self,pid:ParcelIdStr) -> ParcelIdStr | None:
@@ -57,7 +64,7 @@ class ParcelsRepository:
             WHERE pid = :pid
         """)
 
-        result = await self.__db.execute(sql,{"pid":pid})
+        result = await self._db.execute(sql,{"pid":pid})
 
         ## may need to loop to get results
         return result.scalar_one_or_none()
@@ -112,10 +119,40 @@ class ParcelsRepository:
             WHERE p.pid = :pid
             """)
 
-        result = await self.__db.execute(sql, {"pid": pid, "srid": settings.srid})
+        result = await self._db.execute(sql, {"pid": pid, "srid": settings.srid})
         row = result.mappings().first()   # None if no parcel -> raise NotFoundError
 
         return ParcelMetadata.model_validate(row) if row is not None else None
+
+    async def get_sections(self, tags: list[str], ordinance_version: str) -> list[OrdinanceSectionRead]:
+        sql = text("""
+                    SELECT *
+                    FROM ordinance_sections
+                    WHERE applies_to.overlap(:tags)
+                    AND ordinance_version = :ordinance_version
+                    ORDER BY number
+                """)
+        # stmt = (
+        #     select(OrdinanceSection)
+        #     .where(
+        #         OrdinanceSection.applies_to.overlap(tags),
+        #         OrdinanceSection.ordinance_version == ordinance_version,
+        #     )
+        #     .order_by(OrdinanceSection.number)
+        # )
+        params = {"tags":tags, "ordinance_version":ordinance_version}
+        rows = await self._db.execute(sql,params)
+        result = rows.scalar_one_or_none()
+        return [OrdinanceSectionRead.model_validate(r, from_attributes=True) for r in result]
+
+    async def upsert_many(self, items: list[OrdinanceSectionIn]) -> None:
+        stmt = insert(OrdinanceSection).values([i.model_dump() for i in items])
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["number", "ordinance_version"],
+            set_={c: getattr(stmt.excluded, c) for c in ("title", "article", "text", "applies_to", "source_url")},
+        )
+
+        await self._db.execute(stmt)
     
     async def get_parcel_facts(self):
         """Return computed facts for a parcel, or None if the parcel doesn't exist."""

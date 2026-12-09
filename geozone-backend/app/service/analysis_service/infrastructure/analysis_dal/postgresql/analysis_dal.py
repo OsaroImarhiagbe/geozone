@@ -5,13 +5,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 # from redis.exceptions import RedisError
 from sqlalchemy import text
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-
-from app.service.analysis_service.infrastructure.models.analysis import Analysis
 from app.service.analysis_service.schemas.analysis_schema import(
-    AnalysisResponse,
-    ParcelFacts,
+    AnalysisEnvelope
 )
 
 from uuid import UUID
@@ -29,7 +25,7 @@ class AnalysisRepository:
     def __init__(self,db:AsyncSession):
         self.__db = db
         
-    async def save_analysis(self,redis,response: AnalysisResponse) -> AnalysisResponse:
+    async def _save_analysis(envelope: AnalysisEnvelope, usage: dict) -> None:
             """
             Upsert the analysis into Postgres, then write it through to Redis.
 
@@ -38,48 +34,15 @@ class AnalysisRepository:
             The DB commit happens BEFORE the cache write so Redis never holds data
             that was rolled back.
                     """
-            
-            # meta = response.meta
-
-            # values = {
-            #     "parcel_id": response.facts.parcel_id,
-            #     "persona": meta.persona.value,
-            #     "ordinance_version": meta.ordinance_version,
-            #     "prompt_version": meta.prompt_version,
-            #     "model": meta.model,
-            #     "status": response.status,
-            #     "facts": response.facts.model_dump(mode="json"),
-            #     "flags": [f.model_dump(mode="json") for f in response.flags],
-            #     "analysis": (
-            #         response.analysis.model_dump(mode="json") if response.analysis else None
-            #     ),
-            #     "data_freshness": [d.model_dump(mode="json") for d in meta.data_freshness],
-            #     "generated_at": meta.generated_at,
-            # }
-
-            # stmt = pg_insert(ParcelAnalysis).values(**values)
-            # stmt = stmt.on_conflict_do_update(
-            #     constraint="uq_parcel_analysis_variant",
-            #     set_={
-            #         "model": stmt.excluded.model,
-            #         "status": stmt.excluded.status,
-            #         "facts": stmt.excluded.facts,
-            #         "flags": stmt.excluded.flags,
-            #         "analysis": stmt.excluded.analysis,
-            #         "data_freshness": stmt.excluded.data_freshness,
-            #         "generated_at": stmt.excluded.generated_at,
-            #     },
-            # )
-
-            # await session.execute(stmt)
-            # await session.commit()
-
-            # key = cache_key(
-            #     values["parcel_id"], values["persona"],
-            #     values["ordinance_version"], values["prompt_version"],
-            # )
-            # await _cache_set(redis, key, response)
-            # return response
+            #   """Postgres is the source of truth (raises); Redis is best-effort."""
+            #         await self._repo.upsert(
+            #             parcel_id=envelope.facts.parcel_id,
+            #             prompt_version=PROMPT_VERSION,
+            #             ordinance_version=settings.ordinance_version,
+            #             payload=envelope.model_dump(mode="json"),
+            #             model=settings.model,
+            #             usage=usage,
+            #         )
     
     async def get_analysis(self,parcel_id:UUID) -> AnalysisResponse | None:
         """ Database layer function queries analysis table for analysis by parcel id"""
@@ -96,27 +59,19 @@ class AnalysisRepository:
 
         return result.scalar_one_or_none()
 
-
-    # async def save(self, parcel_id, result: AnalysisResponse, usage: dict | None = None) -> None:
-    #     """
-    #     Postgres is the source of truth, Redis is best-effort.
-    #     Postgres failure raises (caller decides); Redis failure is logged and swallowed.
-    #     """
-    #     await self.__repo.upsert_analysis(          # opens its OWN short-lived session
-    #         parcel_id=parcel_id,
+    
+    # async def _save(self, envelope: AnalysisEnvelope, usage: dict) -> None:
+    #     """Postgres is the source of truth (raises); Redis is best-effort."""
+    #     await self._repo.upsert(
+    #         parcel_id=envelope.facts.parcel_id,
     #         prompt_version=PROMPT_VERSION,
-    #         payload=result.model_dump(mode="json"),
+    #         ordinance_version=settings.ordinance_version,
+    #         payload=envelope.model_dump(mode="json"),
     #         model=settings.model,
     #         usage=usage,
     #     )
-    #     try:
-    #         await self.__cache.set(
-    #             self.cache_key(parcel_id),
-    #             result.model_dump_json(),
-    #             ex=CACHE_TTL_SECONDS,
-    #         )
-    #     except RedisError:
-    #         logger.warning("analysis cache write failed", parcel_id=str(parcel_id))
+    #     await self._write_cache(self._cache_key(envelope.facts.parcel_id), envelope)
+
 
     
 

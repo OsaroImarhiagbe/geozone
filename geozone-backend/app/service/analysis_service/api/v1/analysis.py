@@ -58,6 +58,9 @@ async def get_analysis(authenticated_user:get_authenticated_user_dependency,parc
          detail=str(e)
       )
 
+@router.post('/save-analysis')
+async def save_analysis():
+   pass
 
 @router.post('/parcels',response_class=StreamingResponse)
 async def analyze_parcel(

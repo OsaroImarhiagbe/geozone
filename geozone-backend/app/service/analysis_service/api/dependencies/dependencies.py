@@ -24,13 +24,13 @@ from app.service.analysis_service.infrastructure.ai_infrastructure.anthropic.ant
 
 def build_analysis_service(db: AsyncSession,redis:RedisClient) -> AnalysisService:
     repo = AnalysisRepository(db)
-    analysis_redis_repo = AnalysisCacheRepository(redis)
+    cache = AnalysisCacheRepository(redis)
     parcel_service = ParcelsService(db)
     ai = AnthropicAdapter()
     analysis_service = AnalysisService(
         repo=repo,
         parcel_service=parcel_service,
-        analysis_redis_repo=analysis_redis_repo,
+        cache=cache,
         ai=ai)
     return analysis_service
 

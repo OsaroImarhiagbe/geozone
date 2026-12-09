@@ -49,6 +49,8 @@ class Settings(BaseSettings):
 
     # Hard cap on ordinance text sent per request (characters, ~4 chars/token)
     ordinance_char_budget: int = 24_000
+
+    prompt_version:str
     
     # CACHE_PREFIX = "geozone:analysis"
     # CACHE_TTL_SECONDS = 60 * 60 * 24  # move to settings; unviewed analyses expire

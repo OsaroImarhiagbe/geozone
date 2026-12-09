@@ -8,9 +8,9 @@ from app.service.parcels_service.schemas.parcel_schema import (
 
 from app.exceptions.base import NotFoundError, InvalidFormatError
 
-import logging
+import structlog
 
-logger = logging.getLogger(__name__)
+logger = structlog.getLogger(__name__)
 
 class ParcelsService:
     """
@@ -81,15 +81,9 @@ class ParcelsService:
 
         return metric
 
-        # loop over result and transform
-        # return ParcelOverlayRow(
-        #     id=metric.parcel_id,
-        #     zone_code=metric.zone_code,
-        #     lot_area=metric.lot_area,
-        #     height_district=metric.height_district,
-        #     historic_district=metric.historic_district,
-        #     parking_district=metric.parking_district
-        # )
+    
+    async def get_sections_for_parcel(self,tags: list[str], ordinance_version: str):
+        pass
 
 
         
