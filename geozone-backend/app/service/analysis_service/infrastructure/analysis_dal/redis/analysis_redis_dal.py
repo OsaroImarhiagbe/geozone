@@ -7,6 +7,8 @@ from app.core.config import Settings
 from redis.exceptions import RedisError
 import structlog
 
+from app.service.analysis_service.infrastructure.analysis_dal.postgresql.analysis_dal import AnalysisRepository
+
 logger = structlog.get_logger(__name__)
 settings = Settings()
 
@@ -30,7 +32,7 @@ class AnalysisCacheRepository:
                logger.warning("analysis cache read failed", parcel_id=parcel_id)
 
         ## review this code tomorrow 
-           payload = await self._repo.get(parcel_id, settings.prompt_version,settings.ordinance_version)
+           payload = await AnalysisRepository._get_analysis(parcel_id, settings.prompt_version,settings.ordinance_version)
            if payload is None:
                return None
            envelope = AnalysisEnvelope.model_validate(payload)

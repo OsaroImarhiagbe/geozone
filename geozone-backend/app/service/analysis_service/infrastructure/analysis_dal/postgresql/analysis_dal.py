@@ -2,15 +2,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
-
+from sqlalchemy.dialects.postgresql import insert
 # from redis.exceptions import RedisError
-from sqlalchemy import text
+from sqlalchemy import text,func
 
 from app.service.analysis_service.schemas.analysis_schema import(
     AnalysisEnvelope
 )
-
+from app.service.analysis_service.infrastructure.models.analysis import Analysis
 from uuid import UUID
+
+from app.core.config import Settings
+
+settings = Settings()
 
 
 class AnalysisRepository:
@@ -23,9 +27,9 @@ class AnalysisRepository:
             Redis is a cache only. A Redis failure must never fail the request.
 """
     def __init__(self,db:AsyncSession):
-        self.__db = db
+        self._db = db
         
-    async def _save_analysis(envelope: AnalysisEnvelope, usage: dict) -> None:
+    async def _save_analysis(self,envelope: AnalysisEnvelope, usage: dict) -> None:
             """
             Upsert the analysis into Postgres, then write it through to Redis.
 
@@ -34,50 +38,49 @@ class AnalysisRepository:
             The DB commit happens BEFORE the cache write so Redis never holds data
             that was rolled back.
                     """
-            #   """Postgres is the source of truth (raises); Redis is best-effort."""
-            #         await self._repo.upsert(
-            #             parcel_id=envelope.facts.parcel_id,
-            #             prompt_version=PROMPT_VERSION,
-            #             ordinance_version=settings.ordinance_version,
-            #             payload=envelope.model_dump(mode="json"),
-            #             model=settings.model,
-            #             usage=usage,
-            #         )
-    
-    async def get_analysis(self,parcel_id:UUID) -> AnalysisResponse | None:
+            stmt = insert(Analysis).values(
+                parcel_id=envelope.facts.parcel_id,
+                prompt_version=settings.prompt_version,
+                ordinance_version=settings.ordinance_version,
+                payload=envelope.model_dump(mode="json"),
+                model=settings.model,
+                usage=usage,
+            )
+            stmt = stmt.on_conflict_do_update(
+                index_elements=["parcel_id", "prompt_version", "ordinance_version"],
+                set_={"payload": envelope.model_dump(mode="json"), "model": settings.model, "usage": usage, "updated_at": func.now()},
+            )
+
+            await self._db.execute(stmt)
+
+    async def _get_analysis(self,parcel_id:UUID,prompt_version:str,ordinance_version:str) -> dict | None:
         """ Database layer function queries analysis table for analysis by parcel id"""
 
         sql = text(
              """
                 SELECT * 
                 FROM analysis
-                WHERE parcel_id = : parcel_id
+                WHERE parcel_id = :parcel_id
+                    AND prompt_version = :prompt_version
+                    AND ordinance_version = :ordinance_version
             """
         )
-        params = {"parcel_id":parcel_id}
-        result = await self.__db.execute(sql,params)
-
+        params = {"parcel_id":parcel_id,"prompt_version":prompt_version,"ordinance_version":ordinance_version}
+        result = await self._db.execute(sql,params)
         return result.scalar_one_or_none()
 
     
-    # async def _save(self, envelope: AnalysisEnvelope, usage: dict) -> None:
-    #     """Postgres is the source of truth (raises); Redis is best-effort."""
-    #     await self._repo.upsert(
-    #         parcel_id=envelope.facts.parcel_id,
-    #         prompt_version=PROMPT_VERSION,
-    #         ordinance_version=settings.ordinance_version,
-    #         payload=envelope.model_dump(mode="json"),
-    #         model=settings.model,
-    #         usage=usage,
+
+
+
+    # async def get(self, parcel_id: str, prompt_version: str, ordinance_version: str) -> dict | None:
+    #     stmt = select(Analysis.payload).where(
+    #         Analysis.parcel_id == parcel_id,
+    #         Analysis.prompt_version == prompt_version,
+    #         Analysis.ordinance_version == ordinance_version,
     #     )
-    #     await self._write_cache(self._cache_key(envelope.facts.parcel_id), envelope)
-
-
-    
-
-
-
-
+    #     async with self._session_factory() as session:
+    #         return (await session.execute(stmt)).scalar_one_or_none()
 
 
 

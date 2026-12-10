@@ -94,14 +94,12 @@ async def register(request:RegisterRequest,service:get_auth_service_dependency,r
          key="refresh_token",
          value=results.data.refresh_token,
          path="/api/v1/auth",
-         httponly=True, # Set to True in production with HTTPS
+         httponly=False,
          samesite="lax",
          secure=False,
          max_age=60 * 60 * 24 * settings.refresh_token_expire_days  # in seconds
 
       )
-      print('Refresh token stored in jwt returning to the client')
-      print('auth resutls:',results)
       return results
    except ItemExistsError as e:
       raise HTTPException(

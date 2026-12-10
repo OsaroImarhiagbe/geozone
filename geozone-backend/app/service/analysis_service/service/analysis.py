@@ -92,22 +92,17 @@ class AnalysisService:
 
         # step 2: check cache for analysis
         cached_item = await self._cache._read_cache(parcel_id)
-
         # step 3: if the analysis is found in the cached return it
         if cached_item:
             return cached_item
-
         #step 4: if analysis is not found in cached query the database for it (cache miss)
-        analysis = await self._repo.get_analysis(parcel_id=parcel_id)
-
+        analysis = await self._repo._get_analysis(parcel_id,settings.prompt_version,settings.ordinance_version)
         #step 5: if analysis is not found in the database raise and error
         if analysis is None:
             logger.warning(f"Analysis not found for parcel id:{parcel_id}")
             raise AnalysisNotFoundError(f"Analysis for parcel id:{parcel_id} not found!")
-
         #ste[ 6: if we have the analysis save it in the cache and then return
         await self._cache._write_cache()
-
         return analysis
 
       # ------------------------------------------------------------------ prepare
