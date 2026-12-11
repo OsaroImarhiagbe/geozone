@@ -34,7 +34,8 @@ class Zoning(Base):
         doc="fid of the zone",
         comment="fid of the zone"
     )
-    ordinance:Mapped[int] = mapped_column(
+    ordinance:Mapped[str] = mapped_column(
+        String(50),
         ForeignKey("zoning_map_amendments.ordinance_number"),
         nullable=True,
         unique=False,

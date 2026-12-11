@@ -16,6 +16,7 @@ from app.core.config import Settings
 
 settings = Settings()
 
+REFRESHED_ON_CONFLICT = ("model", "status", "usage", "facts", "flags", "analysis", "generated_at")
 
 class AnalysisRepository:
     """
@@ -29,7 +30,7 @@ class AnalysisRepository:
     def __init__(self,db:AsyncSession):
         self._db = db
         
-    async def _save_analysis(self,envelope: AnalysisEnvelope, usage: dict) -> None:
+    async def _save_analysis(self,envelope: AnalysisEnvelope, usage: dict | None) -> None:
             """
             Upsert the analysis into Postgres, then write it through to Redis.
 
@@ -38,17 +39,23 @@ class AnalysisRepository:
             The DB commit happens BEFORE the cache write so Redis never holds data
             that was rolled back.
                     """
+            dump = envelope.model_dump(mode="json")
+            meta = envelope.meta
             stmt = insert(Analysis).values(
-                parcel_id=envelope.facts.parcel_id,
-                prompt_version=settings.prompt_version,
-                ordinance_version=settings.ordinance_version,
-                payload=envelope.model_dump(mode="json"),
-                model=settings.model,
+                parcel_id=UUID(envelope.facts.parcel_id),
+                prompt_version=meta.prompt_version,
+                ordinance_version=meta.ordinance_version,
+                model=meta.model,
+                status=envelope.status,
                 usage=usage,
+                facts=dump["facts"],
+                flags=dump["flags"],
+                analysis=dump["analysis"],
+                generated_at=meta.generated_at,
             )
             stmt = stmt.on_conflict_do_update(
-                index_elements=["parcel_id", "prompt_version", "ordinance_version"],
-                set_={"payload": envelope.model_dump(mode="json"), "model": settings.model, "usage": usage, "updated_at": func.now()},
+                constraint="uq_analysis_parcel_versions",
+                set_={c: getattr(stmt.excluded, c) for c in REFRESHED_ON_CONFLICT},
             )
 
             await self._db.execute(stmt)
@@ -67,20 +74,25 @@ class AnalysisRepository:
         )
         params = {"parcel_id":parcel_id,"prompt_version":prompt_version,"ordinance_version":ordinance_version}
         result = await self._db.execute(sql,params)
-        return result.scalar_one_or_none()
+        row = result.scalar_one_or_none()
 
-    
+        if row is None:
+             return None
+        return {
+            "status": row.status,
+            "facts": row.facts,
+            "flags": row.flags,
+            "analysis": row.analysis,
+            "meta": {
+                "cached": False,
+                "generated_at": row.generated_at,
+                "model": row.model,
+                "prompt_version": row.prompt_version,
+                "ordinance_version": row.ordinance_version,
+            },
+        }
 
 
-
-    # async def get(self, parcel_id: str, prompt_version: str, ordinance_version: str) -> dict | None:
-    #     stmt = select(Analysis.payload).where(
-    #         Analysis.parcel_id == parcel_id,
-    #         Analysis.prompt_version == prompt_version,
-    #         Analysis.ordinance_version == ordinance_version,
-    #     )
-    #     async with self._session_factory() as session:
-    #         return (await session.execute(stmt)).scalar_one_or_none()
 
 
 

@@ -54,17 +54,13 @@ class AuthService:
         """
         # Query database for email and password
         user  = await self.__repo.grab_user_by_email(email=request.email)
-
         if user is None:
             raise NotFoundError("User not found!")
-
         # verify password
         if not self._verify_password(request.password.get_secret_value(), user.hashed_password):
             raise InvalidError("Incorrect email or password")
-                
         ## if we have a user and user is a current active user (ex. not deleted account we will issue new access_token upon login)
         access_token_expires = timedelta(minutes=self.__token_expire_minutes) #ex. 15 minutes
-
         # Signing and Createing access token
         access_token = self.create_access_token(
             subject=user.id,

@@ -8,6 +8,7 @@ dependencies = [
     "asyncpg>=0.31.0",
     "fastapi[standard]>=0.142.2",
     "geoalchemy2>=0.20.0",
+    "pdfplumber>=0.11.11",
     "psycopg2-binary>=2.9.13",
     "pwdlib[argon2]>=0.3.1",
     "pyjwt>=2.15.1",

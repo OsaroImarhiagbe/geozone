@@ -35,8 +35,8 @@ class ZoningMapAmendment(Base):
         comment="id of the zoning map amendment"
     )
 
-    ordinance_number: Mapped[int] = mapped_column(
-        Integer, 
+    ordinance_number: Mapped[str] = mapped_column(
+        String(50), 
         nullable=True, 
         unique=True,
         index=True,
