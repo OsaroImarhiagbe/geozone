@@ -1,10 +1,10 @@
 import axios from "axios";
 
 import type { ApiResponse } from "./types/type";
-// import { useTokenStore } from "@/api/store/useTokenStore";
+import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 export const apiClient = axios.create({
-  baseURL: process.env.GEOZONE_BACKEND_URL || "http://localhost:8000/api/v1",
+  baseURL: process.env.GEOZONE_BACKEND_URL,
   timeout: 10_000,
   withCredentials: true, // sends your httpOnly refresh token cookie automatically
   headers: {
@@ -13,14 +13,13 @@ export const apiClient = axios.create({
 });
 apiClient.defaults.withCredentials = true;
 
-const PUBLIC_ROUTES = ["/(auth)/signup", "/(auth)/login", "/auth/refresh"];
+const PUBLIC_ROUTES = ["/login"];
 
 // Request interceptor — attaches the access token to every outgoing request
 apiClient.interceptors.request.use((config) => {
   const isPublic = PUBLIC_ROUTES.some((route) => config.url?.includes(route));
   if (!isPublic) {
-    // const access_token = useTokenStore.getState().token;
-    const access_token = "";
+    const access_token = useAuthStore((state) => state.token);
     if (access_token) {
       config.headers.Authorization = `Bearer ${access_token}`;
     }
@@ -43,12 +42,11 @@ apiClient.interceptors.response.use(
           {},
           { withCredentials: true },
         );
-        // useTokenStore.getState().tokenTrigger(data.access_token);
+        useAuthStore.getState().tokenTrigger(data.access_token);
         original.headers.Authorization = `Bearer ${data.access_token}`;
         return apiClient(original); // retry the original request
       } catch {
         // useTokenStore.getState().tokenClear();
-        window.location.href = "/login"; // or dispatch a logout event
       }
     }
 

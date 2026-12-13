@@ -9,8 +9,12 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 
+import Link from "next/link";
 export function SignupForm({
+  firstName,
+  lastName,
   email,
   password,
   confirmPassword,
@@ -19,9 +23,13 @@ export function SignupForm({
   handleEmail,
   handlePassword,
   handleConfirmPassword,
+  handleFirstName,
+  handleLastName,
   className,
   ...props
 }: React.ComponentProps<"form"> & {
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -30,6 +38,8 @@ export function SignupForm({
   handleEmail: (val: string) => void;
   handlePassword: (val: string) => void;
   handleConfirmPassword: (val: string) => void;
+  handleFirstName: (val: string) => void;
+  handleLastName: (val: string) => void;
 }) {
   return (
     <form
@@ -47,12 +57,24 @@ export function SignupForm({
         <Field>
           <FieldLabel htmlFor="name">Full Name</FieldLabel>
           <Input
-            id="name"
+            id="first_name"
             type="text"
             placeholder="John Doe"
             required
-            value={email}
-            onChange={(e) => handleEmail(e.target.value)}
+            value={firstName}
+            onChange={(e) => handleFirstName(e.target.value)}
+            className="bg-background"
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="name">Full Name</FieldLabel>
+          <Input
+            id="last_name"
+            type="text"
+            placeholder="John Doe"
+            required
+            value={lastName}
+            onChange={(e) => handleLastName(e.target.value)}
             className="bg-background"
           />
         </Field>
@@ -63,8 +85,8 @@ export function SignupForm({
             type="email"
             placeholder="m@example.com"
             required
-            value={password}
-            onChange={(e) => handlePassword(e.target.value)}
+            value={email}
+            onChange={(e) => handleEmail(e.target.value)}
             className="bg-background"
           />
           <FieldDescription>
@@ -78,6 +100,9 @@ export function SignupForm({
             id="password"
             type="password"
             required
+            value={password}
+            onChange={(e) => handlePassword(e.target.value)}
+            placeholder="password"
             className="bg-background"
           />
           <FieldDescription>
@@ -90,6 +115,7 @@ export function SignupForm({
             id="confirm-password"
             type="password"
             required
+            placeholder="confirm password"
             value={confirmPassword}
             onChange={(e) => handleConfirmPassword(e.target.value)}
             className="bg-background"
@@ -98,6 +124,7 @@ export function SignupForm({
         </Field>
         <Field>
           <Button type="submit">
+            {isLoading && <Spinner />}
             {isLoading ? "Creating..." : "Create Account"}
           </Button>
         </Field>
@@ -113,7 +140,7 @@ export function SignupForm({
             Sign up with GitHub
           </Button>
           <FieldDescription className="px-6 text-center">
-            Already have an account? <a href="#">Sign in</a>
+            Already have an account? <Link href="/login">Sign in</Link>
           </FieldDescription>
         </Field>
       </FieldGroup>

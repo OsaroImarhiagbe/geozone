@@ -1,11 +1,10 @@
 
-
-from app.infrastructure.redis.client import redis_client
+from redis.asyncio import Redis
 
 
 class AuthRedisRepository:
-    def __init__(self):
-        pass
+    def __init__(self,redis:Redis):
+        self._cache = redis
     async def save_refresh_token_version(self,user_id:str,ver: int, expires_in: int) -> None:
         """
         Stores the valid token version for a user.
@@ -13,12 +12,8 @@ class AuthRedisRepository:
         """
         # 1. Reconstruct your specific key format
         key = f"user:auth:v1:{user_id}"
-
-        # 2. increment ver if jti is in redis
-        ver+=1
-
         # 3. Serialize to JSON string and set the key with an expiration time
-        await redis_client.set(key, str(ver), ex=expires_in)
+        await self._cache.set(key, str(ver), ex=expires_in)
 
     async def save_refresh_token_jti(self,jti:str, expires_in: int) -> None:
         """
@@ -27,26 +22,24 @@ class AuthRedisRepository:
         """
         # 1. Reconstruct your specific key format
         key = "token:used:jti"
-        
         # 2. Serialize to JSON string and set the key with an expiration time
-        await redis_client.set(key, jti, ex=expires_in)
+        await self._cache.set(key, jti, ex=expires_in)
 
 
 
-    async def is_jti_revoked(self,user_id:str) -> bool:
+    async def is_jti_revoked(self,jti:str,user_id:str) -> bool:
         """
         Check if jti is in redis
         """
-        key = "token:used:jti"
-
-        return bool(await redis_client.get(key))
+        key = f"token:user:{user_id}:{jti}"
+        return bool(await self._cache.get(key))
 
     async def token_versioned_check(self,user_id:str) -> int:
         """
         grab the token version from redis
         """
         key = f"user:auth:v1:{user_id}"
-        return await redis_client.get(key)
+        return await self._cache.get(key)
 
     # def is_refresh_token_valid(user_id: str, incoming_jti: str, incoming_ver: int) -> bool:
     #     key = f"user:auth:v1:{user_id}"

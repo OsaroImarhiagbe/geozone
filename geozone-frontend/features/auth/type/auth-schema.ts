@@ -27,6 +27,8 @@ export const loginSchema = z.object({
 // common-password checks must live on the server; the server re-validates all.
 export const signupSchema = z
   .object({
+    firstName: z.string(),
+    lastName: z.string(),
     email: emailField,
     password: z
       .string()

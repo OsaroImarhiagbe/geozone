@@ -21,7 +21,8 @@ class Users(Base):
     ) ## this is using v4 uuid
 
     email:Mapped[str] = mapped_column(
-        String(30),unique=True,
+        String(30),
+        unique=True,
         nullable=False,
         doc="Email",
         comment="The email of the user"

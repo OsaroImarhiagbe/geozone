@@ -103,7 +103,7 @@ export default function LoginPage() {
             <Orbit className="h-4 w-4 text-cyan-300" />
           </div>
           <span className="font-mono text-xl font-bold tracking-tight text-slate-50">
-            GeoZone
+            Munora.ai
           </span>
         </Link>
 
@@ -114,7 +114,7 @@ export default function LoginPage() {
                 Secure sign in
               </p>
               <h1 className="font-mono text-3xl font-semibold tracking-tight text-slate-50">
-                Welcome back
+                Welcome Back
               </h1>
               <p className="mt-2 font-mono text-sm text-slate-400">
                 Sign in to explore zoning data and analyze properties.

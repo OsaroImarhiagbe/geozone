@@ -17,7 +17,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -32,7 +31,6 @@ import {
   Rocket,
   Sparkles,
 } from "lucide-react";
-import Link from "next/link";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useRouter } from "next/navigation";
 const discoverItems = [
@@ -95,36 +93,30 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <Rocket className="h-5 w-5 text-cyan-400" />
               </div>
 
-              <CardTitle className="text-sm font-semibold text-white">
+              <CardTitle className="text-sm font-sans font-semibold text-white">
                 Get the full GeoZone experience
               </CardTitle>
 
-              <CardDescription className="text-xs leading-relaxed text-slate-400">
+              <CardDescription className="text-sm font-sans leading-relaxed text-slate-400">
                 Create an account to save searches, track applications, and
                 organize properties.
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="pt-0">
+            <CardContent className="pt-0 space-y-6">
               <Button
                 onClick={() => router.push("/signup")}
-                className="h-10 w-full bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300"
+                className="h-10 w-full bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300 cursor-pointer"
               >
                 Sign Up
               </Button>
+              <Button
+                onClick={() => router.push("/login")}
+                className="h-10 w-full bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300 cursor-pointer"
+              >
+                Login
+              </Button>
             </CardContent>
-
-            <CardFooter className="justify-center pt-0">
-              <p className="text-xs">
-                Already have an account?{" "}
-                <Link
-                  href="/login"
-                  className="font-semibold text-cyan-300 hover:text-cyan-200"
-                >
-                  Login
-                </Link>
-              </p>
-            </CardFooter>
           </Card>
         )}
       </SidebarContent>

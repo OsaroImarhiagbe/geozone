@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { isAxiosError } from "axios";
 import { toast } from "@/components/ui/toast";
@@ -42,21 +41,19 @@ const zoneChips = [
 ];
 
 export default function SignupPage() {
-  const router = useRouter();
-
   const [formData, setFormData] = useState<SignupFields>({
+    firstName: "",
+    lastName: "",
     email: "",
     password: "",
     confirmPassword: "",
   });
   const [errors, setErrors] = useState<SignupErrors>({});
-  const [isLoading, setIsLoading] = useState(false);
 
   const { mutateAsync: register, isPending, isError, error } = useSignup();
 
   const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
-    if (isLoading) return;
 
     const parsed = signupSchema.safeParse(formData);
     if (!parsed.success) {
@@ -65,20 +62,19 @@ export default function SignupPage() {
     }
     setErrors({});
 
-    const { confirmPassword, ...payload } = parsed.data; // confirm never leaves the client
+    const { firstName, lastName, email, password } = parsed.data; // confirm never leaves the client
 
-    setIsLoading(true);
     try {
       await register({
-        email: payload.email,
-        password: payload.password,
-        name: "emmanuel",
+        email: email,
+        password: password,
+        firstName: firstName,
+        lastName: lastName,
       });
       toast.add({
         type: "success",
         description: "Account created, Sign in to start exploring.",
       });
-      router.push("/login");
     } catch (err) {
       const status = isAxiosError(err) ? err.response?.status : undefined;
 
@@ -107,8 +103,6 @@ export default function SignupPage() {
             "Couldn't create your account, Something went wrong on our end. Try again shortly.",
         });
       }
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -117,14 +111,14 @@ export default function SignupPage() {
       {/* Form side */}
       <div className="space-bg flex flex-col gap-4 p-6 md:p-10">
         <Link
-          href="/"
+          href="/login"
           className="flex items-center justify-center gap-2.5 md:justify-start"
         >
           <div className="flex h-8 w-8 items-center justify-center rounded-md border border-cyan-400/40 bg-cyan-400/10">
             <Orbit className="h-4 w-4 text-cyan-300" />
           </div>
           <span className="font-mono text-xl font-bold tracking-tight text-slate-50">
-            GeoZone
+            Munora.ai
           </span>
         </Link>
 
@@ -145,6 +139,8 @@ export default function SignupPage() {
             <SignupForm
               email={formData.email}
               password={formData.password}
+              firstName={formData.firstName}
+              lastName={formData.lastName}
               confirmPassword={formData.confirmPassword}
               isLoading={isPending}
               handleSignup={handleSubmit}
@@ -156,6 +152,12 @@ export default function SignupPage() {
               }
               handleConfirmPassword={(val: string) =>
                 setFormData((prev) => ({ ...prev, confirmPassword: val }))
+              }
+              handleFirstName={(val: string) =>
+                setFormData((prev) => ({ ...prev, firstName: val }))
+              }
+              handleLastName={(val: string) =>
+                setFormData((prev) => ({ ...prev, lastName: val }))
               }
             />
           </div>

@@ -1,18 +1,20 @@
+"use client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { AuthService } from "../service/auth-service";
 import { useAuthStore } from "../store/useAuthStore";
 import type { LoginPayload, SignUpPayload } from "../type/types";
 
-// Assumes AuthService.login/register return ApiResponse<LoginResponseData>,
-// so the token and user are at res.data.access_token and res.data.user.
-
 export const useLogin = () => {
   const signIn = useAuthStore((s) => s.signIn);
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (payload: LoginPayload) => AuthService.login(payload),
+    mutationFn: async (payload: LoginPayload) => {
+      const { login } = AuthService;
+      const response = await login(payload);
+      return response;
+    },
     onSuccess: (res) => {
       signIn(res.data.access_token, res.data.user);
       router.push("/");
@@ -25,7 +27,11 @@ export const useSignup = () => {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (payload: SignUpPayload) => AuthService.register(payload),
+    mutationFn: async (payload: SignUpPayload) => {
+      const { register } = AuthService;
+      const response = await register(payload);
+      return response;
+    },
     onSuccess: (res) => {
       signIn(res.data.access_token, res.data.user);
       router.push("/");

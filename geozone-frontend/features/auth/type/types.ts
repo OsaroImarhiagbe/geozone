@@ -4,7 +4,8 @@ export interface LoginPayload {
 }
 
 export interface SignUpPayload extends LoginPayload {
-  name: string;
+  firstName: string;
+  lastName: string;
 }
 
 // One user type everywhere (wire and store). The backend must serialize

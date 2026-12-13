@@ -1,7 +1,7 @@
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.service.auth_service.infrastructure.models.users import Users
+from app.service.auth_service.schemas.auth_schema import RegisterRequest
 
 from pydantic import EmailStr
 
@@ -10,9 +10,9 @@ class AuthRepository:
     Auth Service Data Acces Layer
     """
     def __init__(self,db:AsyncSession):
-        self.__db = db
+        self._db = db
     
-    async def grab_user_by_email(self,email:EmailStr):
+    async def grab_user_by_email(self,email:EmailStr) -> str:
         """ 
         Data Layer: function will check auth_credentials table for user by email
         """
@@ -20,28 +20,17 @@ class AuthRepository:
         ## Look into what would happened if query based of email( like if email has an index)
 
         sql = text("""
-
                     SELECT
-                        id,
-                        email,
-                        hashed_password,
-                        email_verified,
-                        role,
+                        email
                     FROM users
                     WHERE email = :email
                 """)
         params = {"email":email}
-        
-        response = await self.__db.execute(sql, params)
-        
-     
-        user = response.scalar_one_or_none()
-
+        result = await self._db.execute(sql, params)
+        user = result.scalar_one_or_none()
+        return user
     
-
-        return user or None
-    
-    async def create_user(self, email: EmailStr, hashed_password: str):
+    async def create_user(self, request:RegisterRequest, hashed_password: str):
         """
         Data Layer:
 
@@ -51,15 +40,14 @@ class AuthRepository:
             RuntimeError: if a database or unexpected error occurs
         """
 
+        sql = text("""
+                INSERT INTO users (email, firstName, lastName, hashed_password)
+                VALUES (:email, :firstName, :lastName, :hashed_password)
+                ON CONFLICT (email) DO NOTHING
+                RETURNING id, email,email_verified,role
+            """)
 
-        new_user = Users(email=email, hashed_password=hashed_password)
-        self.__db.add(new_user)
-        await self.__db.commit()
-        await self.__db.refresh(new_user)
-
-
-        # guard check all db-generated fields at once
-        if any(field is None for field in [new_user.user_id, new_user.created_at, new_user.updated_at,new_user.role, new_user.email_verified]):
-            raise RuntimeError("User was inserted but one or more DB-generated fields were not returned")
-                    
+        params = {"email":request.email, "firstName":request.firstName, "lastName": request.lastName,"hashed_password":hashed_password}
+        new_user = await self._db.execute(sql,params)
+        await self._db.commit()               
         return new_user

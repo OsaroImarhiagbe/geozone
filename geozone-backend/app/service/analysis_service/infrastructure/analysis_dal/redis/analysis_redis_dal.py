@@ -6,6 +6,7 @@ from app.service.analysis_service.schemas.analysis_schema import (
 from app.core.config import Settings
 from redis.exceptions import RedisError
 import structlog
+from redis.asyncio import Redis
 
 from app.service.analysis_service.infrastructure.analysis_dal.postgresql.analysis_dal import AnalysisRepository
 
@@ -15,8 +16,8 @@ settings = Settings()
 CACHE_TTL_SECONDS = 60 * 60 * 24 * 7
 
 class AnalysisCacheRepository:
-    def __init__(self, redis: RedisClient):
-        self._client = redis
+    def __init__(self, redis: Redis):
+        self._cache = redis
 
 
     @staticmethod
@@ -26,7 +27,7 @@ class AnalysisCacheRepository:
     async def _read_cache(self, parcel_id: str) -> AnalysisEnvelope | None:
            key = self._cache_key(parcel_id)
            try:
-               if raw := await self._client.get(key):
+               if raw := await self._cache.get(key):
                    return AnalysisEnvelope.model_validate_json(raw)
            except RedisError:
                logger.warning("analysis cache read failed", parcel_id=parcel_id)
@@ -41,6 +42,6 @@ class AnalysisCacheRepository:
     
     async def _write_cache(self, key: str, envelope: AnalysisEnvelope) -> None:
             try:
-                await self._client.set(key, envelope.model_dump_json(), ex=CACHE_TTL_SECONDS)
+                await self._cache.set(key, envelope.model_dump_json(), ex=CACHE_TTL_SECONDS)
             except RedisError:
                 logger.warning("analysis cache write failed", key=key)

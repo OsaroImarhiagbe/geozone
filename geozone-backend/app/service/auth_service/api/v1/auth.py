@@ -15,7 +15,7 @@ from app.service.auth_service.schemas.auth_schema import (
    LoginRequest,
    RegisterRequest,
    AuthResponse,
-   RefreshTokenRespone
+   RefreshTokenResponse
 )
 from app.exceptions.base import (
     InvalidError,
@@ -24,6 +24,9 @@ from app.exceptions.base import (
     NotFoundError,
     ForbiddenError
 )
+import structlog
+
+logger = structlog.get_logger(__name__)
 
 from app.service.auth_service.api.dependencies.dependencies import get_auth_service_dependency
 
@@ -33,8 +36,20 @@ router = APIRouter(tags=["auth"])
 @router.post('/login',response_model=AuthResponse,tags=['auth'])
 async def login(service: get_auth_service_dependency,request: LoginRequest,response:Response) -> AuthResponse:
    """
-    OAuth2 compatible token login, returns an access token
-    """
+      Checks and see if a user is already created, if not creates a user upon user sign up.
+   
+         Calls Analysis  Servivce (function level)
+   
+         Args:
+               request: Register Request.
+            
+         Returns:
+               A analysis for parcel from cache or database
+   
+         Raises:
+               UserExistsErrorr: if a user by `email` already exists.
+               AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
+   """
    try:
       # setting refresh token in httponly cookies
       results = await service.login_user(request)
@@ -86,21 +101,33 @@ async def login(service: get_auth_service_dependency,request: LoginRequest,respo
 @router.post("/register",response_model=AuthResponse, tags=["auth"])
 async def register(request:RegisterRequest,service:get_auth_service_dependency,response:Response) -> AuthResponse:
    """
-   Create a user and generate a jwt token
-   """
+      Checks and see if a user is already created, if not creates a user upon user sign up.
+   
+         Calls Analysis  Servivce (function level)
+   
+         Args:
+               request: Register Request.
+               
+         Returns:
+               A analysis for parcel from cache or database
+   
+         Raises:
+               UserExistsErrorr: if a user by `email` already exists.
+               AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
+         """
    try:
-      results = await service.create_user(request)
+      result = await service.create_user(request)
       response.set_cookie(
          key="refresh_token",
-         value=results.data.refresh_token,
+         value=result.data.refresh_token,
          path="/api/v1/auth",
-         httponly=False,
+         httponly=True,
          samesite="lax",
          secure=False,
          max_age=60 * 60 * 24 * settings.refresh_token_expire_days  # in seconds
 
       )
-      return results
+      return result
    except ItemExistsError as e:
       raise HTTPException(
          status_code=status.HTTP_409_CONFLICT,
@@ -113,15 +140,26 @@ async def register(request:RegisterRequest,service:get_auth_service_dependency,r
          )
 
 
-@router.post('/refresh',response_model=RefreshTokenRespone,tags=['auth'])
-async def refresh_token(request:Request,response:Response, service:get_auth_service_dependency) -> RefreshTokenRespone:
-
-   """ Refresh Token Endpoint"""
-
+@router.post('/refresh',response_model=RefreshTokenResponse,tags=['auth'])
+async def refresh_token(request:Request,response:Response, service:get_auth_service_dependency) -> RefreshTokenResponse:
+   """
+      Checks and see if a user is already created, if not creates a user upon user sign up.
+   
+         Calls Analysis  Servivce (function level)
+   
+         Args:
+               request: Register Request.
+               
+         Returns:
+               A analysis for parcel from cache or database
+   
+         Raises:
+               UserExistsErrorr: if a user by `email` already exists.
+               AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
+   """
    try:
       
       result = await service.refresh_token_generation(request=request)
-
       response.set_cookie(
          key="refresh_token",
          value=result.new_refresh_token,
@@ -132,14 +170,14 @@ async def refresh_token(request:Request,response:Response, service:get_auth_serv
          max_age=60 * 60 * 24 * settings.refresh_token_expire_days  # in seconds
 
       )
-
-      return RefreshTokenRespone(access_token=result.access_token)
+      return RefreshTokenResponse(access_token=result.access_token)
    except ForbiddenError as e:
+      logger.error("error with refresh token, request is forbidden")
       raise HTTPException(
-      status_code=status.HTTP_403_FORBIDDEN,
-      detail=str(e),
-      headers={"WWW-Authenticate": "Bearer"}
-    )
+         status_code=status.HTTP_403_FORBIDDEN,
+         detail=str(e),
+         headers={"WWW-Authenticate": "Bearer"}
+      )
    except ItemExistsError as e:
       raise HTTPException(
          status_code=status.HTTP_409_CONFLICT,
@@ -165,10 +203,23 @@ async def refresh_token(request:Request,response:Response, service:get_auth_serv
 
 @router.post('/logout', tags=['auth'])
 async def logout(request:Request,response: Response,service:get_auth_service_dependency):
+   """
+      Checks and see if a user is already created, if not creates a user upon user sign up.
+   
+         Calls Analysis  Servivce (function level)
+   
+         Args:
+               request: Register Request.
+         Returns:
+               A analysis for parcel from cache or database
+         Raises:
+               UserExistsErrorr: if a user by `email` already exists.
+               AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
+   """
 
    try:
       # pass the request into the service
-      result = await service.logout_user(request=request)
+      await service.logout_user(request=request)
       response.delete_cookie(
          key="refresh_token",
          path="/api/v1/auth",

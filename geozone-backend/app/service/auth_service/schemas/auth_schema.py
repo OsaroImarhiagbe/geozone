@@ -30,8 +30,9 @@ class LoginRequest(BaseModel):
     password:SecretStr
 
 class RegisterRequest(BaseModel):
-    name:str
-    email:str
+    firstName:str
+    lastName: str
+    email:EmailStr
     password:SecretStr
 
 
@@ -59,5 +60,5 @@ class TokenData(BaseModel):
     username: str | None = None
 
 
-class RefreshTokenRespone(BaseModel):
+class RefreshTokenResponse(BaseModel):
     access_token:str

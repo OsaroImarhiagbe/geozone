@@ -17,21 +17,21 @@ from fastapi import Depends
 
 
 from app.infrastructure.db.dependecies import get_auth_db
-
-
+from app.infrastructure.redis import RedisClient
+from redis.asyncio import Redis
 
 
 get_database_dependency = Annotated[AsyncSession,Depends(get_auth_db)]
 
 
-def build_auth_service(db: AsyncSession) -> AuthService:
+def build_auth_service(db: AsyncSession,redis:Redis) -> AuthService:
     repo = AuthRepository(db)
-    redis_repo = AuthRedisRepository()
-    auth_service = AuthService(repo=repo,redis_repo=redis_repo)
+    cache = AuthRedisRepository(redis)
+    auth_service = AuthService(repo=repo,cache=cache)
     return auth_service
 
-def get_auth_service(db: get_database_dependency) -> AuthService :
-    return build_auth_service(db)
+def get_auth_service(db: get_database_dependency,redis:RedisClient) -> AuthService :
+    return build_auth_service(db,redis)
 
 
 

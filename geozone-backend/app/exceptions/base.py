@@ -26,3 +26,6 @@ class AnalysisNotFoundError(AppError):
 
 class AnalysisValidationError(AppError):
     pass
+
+class UserExistsError(AppError):
+    pass

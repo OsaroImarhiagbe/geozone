@@ -6,22 +6,15 @@ import {
 } from "../type/types";
 import { api } from "@/api/apiClient";
 export const AuthService = {
-  login: async ({ email, password }: LoginPayload) => {
-    const response = await api.post<LoginResponseData>(
-      "/auth/login",
-      { email, password },
-      { withCredentials: true },
-    );
+  login: async (payload: LoginPayload) => {
+    const response = await api.post<LoginResponseData>("/auth/login", payload);
     return response.data;
   },
-  register: async ({ email, password, name }: SignUpPayload) => {
-    const resposne = await api.post<SignUpResponseData>( // Look into the api response
+  register: async (payload: SignUpPayload) => {
+    const resposne = await api.post<SignUpResponseData>(
       "/auth/register",
-      { email, password, name },
-      { withCredentials: true },
+      payload,
     );
-    console.log("AUTHSERVICE - result:", resposne);
-    console.log("AUTHSERVICE - result.data:", resposne.data);
     return resposne.data;
   },
   logout: async () => {
