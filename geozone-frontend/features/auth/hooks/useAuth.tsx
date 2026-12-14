@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { AuthService } from "../service/auth-service";
 import { useAuthStore } from "../store/useAuthStore";
 import type { LoginPayload, SignUpPayload } from "../type/types";
+import { toast } from "sonner";
 
 export const useLogin = () => {
   const signIn = useAuthStore((s) => s.signIn);
@@ -11,13 +12,13 @@ export const useLogin = () => {
 
   return useMutation({
     mutationFn: async (payload: LoginPayload) => {
-      const { login } = AuthService;
-      const response = await login(payload);
+      const response = await AuthService.login(payload);
       return response;
     },
     onSuccess: (res) => {
       signIn(res.data.access_token, res.data.user);
       router.push("/");
+      toast.success("Welcome Back!", { position: "top-center" });
     },
   });
 };
@@ -25,16 +26,20 @@ export const useLogin = () => {
 export const useSignup = () => {
   const signIn = useAuthStore((s) => s.signIn);
   const router = useRouter();
-
   return useMutation({
     mutationFn: async (payload: SignUpPayload) => {
-      const { register } = AuthService;
-      const response = await register(payload);
+      const response = await AuthService.register(payload);
       return response;
     },
     onSuccess: (res) => {
       signIn(res.data.access_token, res.data.user);
       router.push("/");
+      toast.success("Welcome to Munora.ai", {
+        position: "top-center",
+      });
+    },
+    onError: (error) => {
+      toast.error(`Error: ${error.message}`);
     },
   });
 };
@@ -43,7 +48,6 @@ export const useLogout = () => {
   const signOut = useAuthStore((s) => s.signOut);
   const queryClient = useQueryClient();
   const router = useRouter();
-
   return useMutation({
     mutationFn: () => AuthService.logout(), // backend clears the httpOnly cookie
     // onSettled, not onSuccess: the user must be signed out locally even if

@@ -19,6 +19,7 @@ export function SignupForm({
   password,
   confirmPassword,
   isLoading,
+  PasswordError,
   handleSignup,
   handleEmail,
   handlePassword,
@@ -34,6 +35,7 @@ export function SignupForm({
   password: string;
   confirmPassword: string;
   isLoading: boolean;
+  PasswordError: string;
   handleSignup: (e: React.SubmitEvent) => void;
   handleEmail: (val: string) => void;
   handlePassword: (val: string) => void;
@@ -59,7 +61,7 @@ export function SignupForm({
           <Input
             id="first_name"
             type="text"
-            placeholder="John Doe"
+            placeholder="First Name"
             required
             value={firstName}
             onChange={(e) => handleFirstName(e.target.value)}
@@ -71,7 +73,7 @@ export function SignupForm({
           <Input
             id="last_name"
             type="text"
-            placeholder="John Doe"
+            placeholder="Last Name"
             required
             value={lastName}
             onChange={(e) => handleLastName(e.target.value)}
@@ -123,7 +125,7 @@ export function SignupForm({
           <FieldDescription>Please confirm your password.</FieldDescription>
         </Field>
         <Field>
-          <Button type="submit">
+          <Button type="submit" className="hover:cursor-pointer">
             {isLoading && <Spinner />}
             {isLoading ? "Creating..." : "Create Account"}
           </Button>

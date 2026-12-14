@@ -37,8 +37,8 @@ apiClient.interceptors.response.use(
       original._retry = true;
       try {
         // Your refresh endpoint — the cookie goes automatically via withCredentials
-        const { data } = await axios.post(
-          "http://localhost:8000/api/v1/auth/refresh",
+        const { data } = await apiClient.post(
+          "/auth/refresh",
           {},
           { withCredentials: true },
         );

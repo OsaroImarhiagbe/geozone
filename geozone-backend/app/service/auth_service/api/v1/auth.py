@@ -5,12 +5,7 @@ from fastapi import (
     Response, 
     status
 )
-
-
-
 from app.core.config import settings
-
-
 from app.service.auth_service.schemas.auth_schema import (
    LoginRequest,
    RegisterRequest,
@@ -25,13 +20,11 @@ from app.exceptions.base import (
     ForbiddenError
 )
 import structlog
-
-logger = structlog.get_logger(__name__)
-
 from app.service.auth_service.api.dependencies.dependencies import get_auth_service_dependency
 
 
 router = APIRouter(tags=["auth"])
+logger = structlog.get_logger(__name__)
 
 @router.post('/login',response_model=AuthResponse,tags=['auth'])
 async def login(service: get_auth_service_dependency,request: LoginRequest,response:Response) -> AuthResponse:
@@ -107,10 +100,8 @@ async def register(request:RegisterRequest,service:get_auth_service_dependency,r
    
          Args:
                request: Register Request.
-               
          Returns:
                A analysis for parcel from cache or database
-   
          Raises:
                UserExistsErrorr: if a user by `email` already exists.
                AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
@@ -125,7 +116,6 @@ async def register(request:RegisterRequest,service:get_auth_service_dependency,r
          samesite="lax",
          secure=False,
          max_age=60 * 60 * 24 * settings.refresh_token_expire_days  # in seconds
-
       )
       return result
    except ItemExistsError as e:

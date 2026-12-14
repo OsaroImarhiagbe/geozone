@@ -5,6 +5,7 @@ import {
   SignUpResponseData,
 } from "../type/types";
 import { api } from "@/api/apiClient";
+
 export const AuthService = {
   login: async (payload: LoginPayload) => {
     const response = await api.post<LoginResponseData>("/auth/login", payload);

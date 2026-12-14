@@ -1,7 +1,7 @@
 import { z } from "zod"; // zod v4
 
-export const PASSWORD_MIN_LENGTH = 12;
-export const PASSWORD_MAX_LENGTH = 128;
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 10;
 
 // Trims, validates, then lowercases, so `parsed.data.email` is ready to send.
 // Empty input fails at min(1) only; pipe() stops before the format check.

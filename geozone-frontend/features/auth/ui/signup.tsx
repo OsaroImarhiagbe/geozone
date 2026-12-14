@@ -1,18 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { isAxiosError } from "axios";
-import { toast } from "@/components/ui/toast";
+import { useState, useCallback } from "react";
 import { Layers, MapPinned, Orbit, Sparkles } from "lucide-react";
 import { SignupForm } from "@/features/auth/components/signup-form";
 import {
   signupSchema,
-  getFieldErrors,
   type SignupErrors,
   type SignupFields,
 } from "@/features/auth/type/auth-schema";
-import { useSignup } from "../hooks/useAuth";
 
+import { useSignup } from "../hooks/useAuth";
+import { z } from "zod"; // zod v4
+import { toast } from "sonner";
 const features = [
   {
     icon: MapPinned,
@@ -48,63 +47,57 @@ export default function SignupPage() {
     password: "",
     confirmPassword: "",
   });
-  const [errors, setErrors] = useState<SignupErrors>({});
+  const [errors, setErrors] = useState<SignupErrors>({
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
 
-  const { mutateAsync: register, isPending, isError, error } = useSignup();
+  const { mutateAsync, isPending } = useSignup();
 
-  const handleSubmit = async (e: React.SubmitEvent) => {
-    e.preventDefault();
-
-    const parsed = signupSchema.safeParse(formData);
-    if (!parsed.success) {
-      setErrors(getFieldErrors<keyof SignupFields>(parsed.error));
-      return;
-    }
-    setErrors({});
-
-    const { firstName, lastName, email, password } = parsed.data; // confirm never leaves the client
-
-    try {
-      await register({
-        email: email,
-        password: password,
-        firstName: firstName,
-        lastName: lastName,
-      });
-      toast.add({
-        type: "success",
-        description: "Account created, Sign in to start exploring.",
-      });
-    } catch (err) {
-      const status = isAxiosError(err) ? err.response?.status : undefined;
-
-      if (status === 409) {
-        toast.add({
-          type: "error",
-          description:
-            "Email already registered, Sign in instead, or use a different email.",
-        });
-        setErrors({ email: "An account with this email already exists." });
-      } else if (status === 422 || status === 400) {
-        toast.add({
-          type: "error",
-          description:
-            "Check your details, The email or password wasn't accepted. Review and try again.",
-        });
-      } else if (status === 429) {
-        toast.add({
-          type: "error",
-          description: "Too many attempts, Wait a minute before trying again.",
-        });
-      } else {
-        toast.add({
-          type: "error",
-          description:
-            "Couldn't create your account, Something went wrong on our end. Try again shortly.",
-        });
+  const handleSubmit = useCallback(
+    async (e: React.SubmitEvent) => {
+      e.preventDefault();
+      const parsed = signupSchema.safeParse(formData);
+      if (!parsed.success) {
+        const { fieldErrors } = z.flattenError(parsed.error);
+        if (fieldErrors.confirmPassword) {
+          toast.error(`${fieldErrors.confirmPassword?.[0]}`, {
+            position: "top-center",
+          });
+        }
+        if (fieldErrors.email) {
+          toast.error(`${fieldErrors.email?.[0]}`, { position: "top-center" });
+        }
+        if (fieldErrors.password) {
+          setErrors((prev) => ({
+            ...prev,
+            password: fieldErrors.password?.[0],
+          }));
+          toast.error(`${fieldErrors.password?.[0]}`, {
+            position: "top-center",
+          });
+        }
+        return;
       }
-    }
-  };
+      setErrors({});
+      const { firstName, lastName, email, password } = parsed.data; // confirm never leaves the client
+      try {
+        await mutateAsync({
+          email: email,
+          password: password,
+          firstName: firstName,
+          lastName: lastName,
+        });
+      } catch (err) {
+        // const status = isAxiosError(err) ? err.response?.status : undefined;
+        console.error(`Error Sign Up API Call: ${err}`);
+      }
+    },
+    [formData, mutateAsync],
+  );
 
   return (
     <div className="grid min-h-svh bg-[#060A11] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -142,6 +135,7 @@ export default function SignupPage() {
               firstName={formData.firstName}
               lastName={formData.lastName}
               confirmPassword={formData.confirmPassword}
+              PasswordError={errors.password ?? ""}
               isLoading={isPending}
               handleSignup={handleSubmit}
               handleEmail={(val: string) =>
