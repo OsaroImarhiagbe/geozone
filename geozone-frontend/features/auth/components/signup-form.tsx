@@ -19,7 +19,6 @@ export function SignupForm({
   password,
   confirmPassword,
   isLoading,
-  PasswordError,
   handleSignup,
   handleEmail,
   handlePassword,
@@ -35,7 +34,6 @@ export function SignupForm({
   password: string;
   confirmPassword: string;
   isLoading: boolean;
-  PasswordError: string;
   handleSignup: (e: React.SubmitEvent) => void;
   handleEmail: (val: string) => void;
   handlePassword: (val: string) => void;

@@ -92,8 +92,7 @@ export default function SignupPage() {
           lastName: lastName,
         });
       } catch (err) {
-        // const status = isAxiosError(err) ? err.response?.status : undefined;
-        console.error(`Error Sign Up API Call: ${err}`);
+        console.error(`Error signing up: ${err}`);
       }
     },
     [formData, mutateAsync],
@@ -135,7 +134,6 @@ export default function SignupPage() {
               firstName={formData.firstName}
               lastName={formData.lastName}
               confirmPassword={formData.confirmPassword}
-              PasswordError={errors.password ?? ""}
               isLoading={isPending}
               handleSignup={handleSubmit}
               handleEmail={(val: string) =>

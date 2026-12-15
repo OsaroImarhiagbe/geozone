@@ -4,7 +4,7 @@ import type { ApiResponse } from "./types/type";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 
 export const apiClient = axios.create({
-  baseURL: process.env.GEOZONE_BACKEND_URL,
+  baseURL: process.env.NEXT_PUBLIC_GEOZONE_BACKEND_URL,
   timeout: 10_000,
   withCredentials: true, // sends your httpOnly refresh token cookie automatically
   headers: {
@@ -13,7 +13,7 @@ export const apiClient = axios.create({
 });
 apiClient.defaults.withCredentials = true;
 
-const PUBLIC_ROUTES = ["/login"];
+const PUBLIC_ROUTES = ["/login", "/register", "/auth/refresh"];
 
 // Request interceptor — attaches the access token to every outgoing request
 apiClient.interceptors.request.use((config) => {

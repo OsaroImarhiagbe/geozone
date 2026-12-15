@@ -1,4 +1,5 @@
 "use client";
+
 import * as React from "react";
 import {
   Sidebar,
@@ -31,8 +32,11 @@ import {
   Rocket,
   Sparkles,
 } from "lucide-react";
+
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useRouter } from "next/navigation";
+import { NavUser } from "@/components/nav-user";
+
 const discoverItems = [
   { title: "Home", icon: House, url: "/dashboard", active: true },
   { title: "Explore Map", icon: Map, url: "/map" },
@@ -43,23 +47,35 @@ const discoverItems = [
   { title: "AI Assistant", icon: Sparkles, url: "/ai" },
 ];
 
+const data = {
+  user: {
+    name: "shadcn",
+    email: "m@example.com",
+    avatar: "/avatars/shadcn.jpg",
+  },
+};
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
   const router = useRouter();
 
   return (
-    <Sidebar {...props}>
+    <Sidebar {...props} className="border-r border-white/10 bg-[#070C14]">
+      {/* Header */}
       <SidebarHeader className="border-b border-white/10 bg-[#070C14] p-4">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-md border border-cyan-400/40 bg-cyan-400/10">
             <Orbit className="h-4 w-4 text-cyan-300" />
           </div>
+
           <span className="font-mono text-xl font-bold tracking-tight text-slate-50">
             Civicly AI
           </span>
         </div>
       </SidebarHeader>
 
+      {/* Navigation */}
       <SidebarContent className="flex flex-col bg-[#070C14] p-2">
         <SidebarGroup>
           <SidebarGroupContent>
@@ -86,33 +102,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* Authentication CTA */}
         {!isAuthenticated && (
-          <Card className="mt-auto shrink-0 border-white/10 bg-[#172438] text-center shadow-none">
+          <Card className="mt-auto mx-1 mb-2 shrink-0 border-white/10 bg-[#172438] text-center shadow-none">
             <CardHeader className="items-center space-y-3 pb-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-400/10">
                 <Rocket className="h-5 w-5 text-cyan-400" />
               </div>
 
-              <CardTitle className="text-sm font-sans font-semibold text-white">
-                Get the full GeoZone experience
+              <CardTitle className="font-sans text-sm font-semibold text-white">
+                Get the full Civicly experience
               </CardTitle>
 
-              <CardDescription className="text-sm font-sans leading-relaxed text-slate-400">
+              <CardDescription className="font-sans text-sm leading-relaxed text-slate-400">
                 Create an account to save searches, track applications, and
                 organize properties.
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="pt-0 space-y-6">
+            <CardContent className="space-y-3 pt-0">
               <Button
                 onClick={() => router.push("/signup")}
-                className="h-10 w-full bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300 cursor-pointer"
+                className="h-10 w-full cursor-pointer bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300"
               >
                 Sign Up
               </Button>
+
               <Button
                 onClick={() => router.push("/login")}
-                className="h-10 w-full bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300 cursor-pointer"
+                className="h-10 w-full cursor-pointer bg-emerald-400 text-sm font-semibold text-slate-950 hover:bg-emerald-300"
               >
                 Login
               </Button>
@@ -120,12 +139,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </Card>
         )}
       </SidebarContent>
-      <SidebarFooter className="border-t border-white/10 bg-[#070C14] p-4">
-        <div className="flex items-center gap-2 font-mono text-xs text-slate-500">
-          <span className="telemetry-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          Systems nominal
-        </div>
-      </SidebarFooter>
+
+      {/* Footer */}
+      {isAuthenticated && (
+        <SidebarFooter className="border-t border-white/10 bg-[#070C14] p-3">
+          <NavUser user={data.user} />
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }

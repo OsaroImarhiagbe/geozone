@@ -17,7 +17,8 @@ from app.exceptions.base import (
     ItemExistsError,
     UnauthorizedError,
     NotFoundError,
-    ForbiddenError
+    ForbiddenError,
+    UserExistsError
 )
 import structlog
 from app.service.auth_service.api.dependencies.dependencies import get_auth_service_dependency
@@ -27,7 +28,7 @@ router = APIRouter(tags=["auth"])
 logger = structlog.get_logger(__name__)
 
 @router.post('/login',response_model=AuthResponse,tags=['auth'])
-async def login(service: get_auth_service_dependency,request: LoginRequest,response:Response) -> AuthResponse:
+async def login(request: LoginRequest,response:Response,auth_service: get_auth_service_dependency) -> AuthResponse:
    """
       Checks and see if a user is already created, if not creates a user upon user sign up.
    
@@ -44,22 +45,21 @@ async def login(service: get_auth_service_dependency,request: LoginRequest,respo
                AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
    """
    try:
-      # setting refresh token in httponly cookies
-      results = await service.login_user(request)
-      print('Storing refresh token in jwt')
+      # step 1: call auth service login endpoint
+      result = await auth_service.login_user(request)
+      # step 2: set refresh token in cookies
       response.set_cookie(
          key="refresh_token",
-         value=results.data.refresh_token,
+          value=f"Bearer {result.data.refresh_token}",
          path="/api/v1/auth",
          httponly=True, # Prevents client-side JS from accessing the cookie , # Set to True in production with HTTPS  # Recommended: Only send cookie over HTTPS
          samesite="lax", # Default browser behavior; restricts cross-site sending
-         secure=False,
-         max_age=60 * 60 * 24 * settings.refresh_token_expire_days # in seconds
-
+         secure=True,
+         max_age=60 * 60 * 24 * settings.refresh_token_expire_days, # in seconds
+         expires=1800,
       )
-      print('Refresh token stored in jwt returning to the client')
-      print('auth resutls:',results)
-      return results
+      #step 3: return login result
+      return result
    except NotFoundError as e:
        raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
@@ -85,14 +85,14 @@ async def login(service: get_auth_service_dependency,request: LoginRequest,respo
          status_code=status.HTTP_401_UNAUTHORIZED,
          detail=str(e)
       )
-   except RuntimeError:
+   except RuntimeError as e:
       raise HTTPException(
          status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-         detail="Internal server error"
+         detail=str(e)
       )
 
 @router.post("/register",response_model=AuthResponse, tags=["auth"])
-async def register(request:RegisterRequest,service:get_auth_service_dependency,response:Response) -> AuthResponse:
+async def register(request:RegisterRequest,auth_service:get_auth_service_dependency,response:Response) -> AuthResponse:
    """
       Checks and see if a user is already created, if not creates a user upon user sign up.
    
@@ -107,18 +107,18 @@ async def register(request:RegisterRequest,service:get_auth_service_dependency,r
                AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
          """
    try:
-      result = await service.create_user(request)
+      result = await auth_service.create_user(request)
       response.set_cookie(
          key="refresh_token",
-         value=result.data.refresh_token,
+         value=f"Bearer {result.data.refresh_token}",
          path="/api/v1/auth",
          httponly=True,
          samesite="lax",
-         secure=False,
+         secure=True,
          max_age=60 * 60 * 24 * settings.refresh_token_expire_days  # in seconds
       )
       return result
-   except ItemExistsError as e:
+   except UserExistsError as e:
       raise HTTPException(
          status_code=status.HTTP_409_CONFLICT,
          detail=str(e)
@@ -131,7 +131,7 @@ async def register(request:RegisterRequest,service:get_auth_service_dependency,r
 
 
 @router.post('/refresh',response_model=RefreshTokenResponse,tags=['auth'])
-async def refresh_token(request:Request,response:Response, service:get_auth_service_dependency) -> RefreshTokenResponse:
+async def refresh_token(request:Request,response:Response, auth_service:get_auth_service_dependency) -> RefreshTokenResponse:
    """
       Checks and see if a user is already created, if not creates a user upon user sign up.
    
@@ -149,7 +149,7 @@ async def refresh_token(request:Request,response:Response, service:get_auth_serv
    """
    try:
       
-      result = await service.refresh_token_generation(request=request)
+      result = await auth_service.refresh_token_generation(request=request)
       response.set_cookie(
          key="refresh_token",
          value=result.new_refresh_token,
@@ -192,7 +192,7 @@ async def refresh_token(request:Request,response:Response, service:get_auth_serv
       )
 
 @router.post('/logout', tags=['auth'])
-async def logout(request:Request,response: Response,service:get_auth_service_dependency):
+async def logout(request:Request,response: Response,auth_service:get_auth_service_dependency):
    """
       Checks and see if a user is already created, if not creates a user upon user sign up.
    
@@ -209,7 +209,7 @@ async def logout(request:Request,response: Response,service:get_auth_service_dep
 
    try:
       # pass the request into the service
-      await service.logout_user(request=request)
+      await auth_service.logout_user(request=request)
       response.delete_cookie(
          key="refresh_token",
          path="/api/v1/auth",

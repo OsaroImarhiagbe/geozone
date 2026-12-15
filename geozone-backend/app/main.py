@@ -56,7 +56,7 @@ app.add_middleware(
     allow_origins=origins,        # List of allowed origins
     allow_credentials=True,       # Allow cookies and auth headers
     allow_methods=["*"],          # Allow all HTTP methods (GET, POST, etc.)
-    allow_headers=["*"],          # Allow all custom HTTP headers
+    allow_headers=["Access-Control-Allow-Headers", "Content-Type", "Authorization", "Access-Control-Allow-Origin","Set-Cookie"],         # Allow all custom HTTP headers
 )
 
 

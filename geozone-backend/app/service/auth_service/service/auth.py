@@ -57,7 +57,7 @@ class AuthService:
         Service Layer function to check user credentials against the database
         """
         # Query database for email and password
-        user  = await self.__repo.grab_user_by_email(email=request.email)
+        user  = await self._repo.grab_user_by_email(email=request.email)
         if user is None:
             raise NotFoundError("User not found!")
         # verify password
@@ -66,7 +66,7 @@ class AuthService:
         ## if we have a user and user is a current active user (ex. not deleted account we will issue new access_token upon login)
         access_token_expires = timedelta(minutes=self.__token_expire_minutes) #ex. 15 minutes
         # Signing and Createing access token
-        access_token = self.create_access_token(
+        access_token = self._create_access_token(
             subject=user.id,
             role=user.role,
             email_verified=user.email_verified,
@@ -112,7 +112,6 @@ class AuthService:
             raise UserExistsError(f"user with email:{request.email} alreay exists")
         # step 2: if user with the email does not exists we will hashed user password.
         hashed_password = self._generate_hashed_password(request.password.get_secret_value())
-
         # step 3: create the user within the db,.
         new_user = await self._repo.create_user(request,hashed_password)
         logger.info(f"user with id:{new_user.id} has been created")
@@ -175,7 +174,7 @@ class AuthService:
         exp = datetime.fromtimestamp(token_verified['exp'], tz=timezone.utc)
         remaining_ttl = exp - datetime.now(tz=timezone.utc)
     
-        await self.__redis_repo.save_refresh_token_jti(jti,expires_in=remaining_ttl)
+        await self._cache.save_refresh_token_jti(jti,expires_in=remaining_ttl)
 
     async def refresh_token_generation(self,request:Request) -> RefreshResponse:
         """

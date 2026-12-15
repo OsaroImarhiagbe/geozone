@@ -1,4 +1,3 @@
-"use client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { AuthService } from "../service/auth-service";
@@ -9,7 +8,6 @@ import { toast } from "sonner";
 export const useLogin = () => {
   const signIn = useAuthStore((s) => s.signIn);
   const router = useRouter();
-
   return useMutation({
     mutationFn: async (payload: LoginPayload) => {
       const response = await AuthService.login(payload);
@@ -39,7 +37,7 @@ export const useSignup = () => {
       });
     },
     onError: (error) => {
-      toast.error(`Error: ${error.message}`);
+      console.error(`Error: ${error.message}`);
     },
   });
 };
