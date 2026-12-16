@@ -36,7 +36,7 @@ class ParcelsRepository:
                     json_build_object(
                         'type', 'Feature',
                         'properties', json_build_object(
-                            'pid', pid, 'address', address, 'zone_code', zone_code,
+                            'parcel_id',parcel_id, 'pid', pid, 'address', address, 'zone_code', zone_code,
                             'land_desc', land_desc, 'land_sf', land_sf
                         ),
                         'geometry', ST_AsGeoJSON(geometry, 6)::json
@@ -153,6 +153,20 @@ class ParcelsRepository:
         )
 
         await self._db.execute(stmt)
+
+
+    #    async def get_sections(self, tags: list[str], ordinance_version: str) -> list[OrdinanceSectionRead]:
+    #         stmt = (
+    #             select(OrdinanceSection)
+    #             .where(
+    #                 OrdinanceSection.applies_to.overlap(tags),
+    #                 OrdinanceSection.ordinance_version == ordinance_version,
+    #             )
+    #             .order_by(OrdinanceSection.number)
+    #         )
+    #         async with self._session_factory() as session:
+    #             rows = (await session.execute(stmt)).scalars().all()
+    #         return [OrdinanceSectionRead.model_validate(r, from_attributes=True) for r in rows]
 
 
    

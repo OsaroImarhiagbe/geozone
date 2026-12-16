@@ -26,6 +26,7 @@ export default function MapExplorerPage() {
     if (!first) return null;
 
     return {
+      parcel_id: first.parcel_id,
       pid: first.pid,
       address: first.address,
       zone_code: first.zone_code,
@@ -42,7 +43,7 @@ export default function MapExplorerPage() {
 
   const controllerRef = useRef<AbortController | null>(null);
 
-  const { mutateAsync, data, isPending, isError, error, reset } =
+  const { mutateAsync, data, isPending, error, reset } =
     useParcelAnalysis(setAnalysis);
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -60,10 +61,10 @@ export default function MapExplorerPage() {
     }
   }, [selectedParcel]);
 
-  const openAnalysis = () => {
+  const openAnalysis = useCallback(() => {
     if (!selectedParcel) return;
     setIsAnalysisOpen(true);
-  };
+  }, [selectedParcel]);
 
   // Cancel the active request.
   const abortAnalysis = useCallback(() => {
@@ -94,30 +95,27 @@ export default function MapExplorerPage() {
   }, []);
 
   const handleGenerateAnalysis = useCallback(async () => {
-    if (!isAuthenticated) {
-      toast.error(
-        "Login or create an account to generate analysis of the given parcel",
-        {
-          position: "top-right",
-        },
-      );
-      return;
-    }
+    // if (!isAuthenticated) {
+    //   toast.error(
+    //     "Login or create an account to generate analysis of the given parcel",
+    //     {
+    //       position: "top-right",
+    //     },
+    //   );
+    //   return;
+    // }
 
-    if (!selectedParcel?.pid) return;
+    // if (!selectedParcel?.parcel_id) return;
 
     // Cancel any previous request.
     controllerRef.current?.abort();
-
     const controller = new AbortController();
     controllerRef.current = controller;
-
     // Reset previous mutation status.
     reset();
-
     try {
       await mutateAsync({
-        parcelId: selectedParcel.pid,
+        parcel_id: selectedParcel?.parcel_id ?? "",
         signal: controller.signal,
       });
     } catch (error) {
@@ -131,7 +129,7 @@ export default function MapExplorerPage() {
         controllerRef.current = null;
       }
     }
-  }, [isAuthenticated, selectedParcel, mutateAsync, reset]);
+  }, [selectedParcel, mutateAsync, reset]);
 
   const bothPanelsOpen = isSummaryOpen && isAnalysisOpen;
 
@@ -159,7 +157,7 @@ export default function MapExplorerPage() {
           </div>
 
           <div className="min-w-0">
-            <p className="text-sm font-semibold tracking-tight">GeoZone</p>
+            <p className="text-sm font-semibold tracking-tight">Munora</p>
             <p className="truncate text-xs text-muted-foreground">
               Map Explorer · Alexandria, VA
             </p>
@@ -208,16 +206,18 @@ export default function MapExplorerPage() {
             fixed right-3 top-24 z-20 sm:right-5 sm:top-28
             flex w-[min(400px,calc(100vw-1.5rem))]
             flex-col overflow-hidden rounded-xl border
-            bg-background/95 shadow-2xl backdrop-blur-md
+            bg-[#111B2B] shadow-2xl backdrop-blur-md
             transition-[height] duration-200
             sm:right-5
             ${bothPanelsOpen ? "h-[min(30dvh,320px)]" : "h-[min(68dvh,680px)]"}
           `}
         >
-          <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
+          <div className="flex shrink-0 items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2">
-              <PanelTop className="h-4 w-4" />
-              <h2 className="text-sm font-semibold">Area of Interest</h2>
+              <PanelTop className="h-4 w-4 text-white" />
+              <h2 className="text-sm font-semibold text-white">
+                Area of Interest
+              </h2>
             </div>
 
             <Button

@@ -39,13 +39,13 @@ class Settings(BaseSettings):
     postgres_host:str
 
     ## Claude API Settings
-    api_key: str
-    model: str = "claude-sonnet-5-5"  # confirm against your provider's current model list
-    max_tokens: int = 1024
+    api_key: SecretStr
+    model: str  # confirm against your provider's current model list
+    max_tokens:int 
     timeout_seconds: float = 60.0
 
-    ordinance_version: str = "unset"
-    prompt_version: str = "v1"
+    ordinance_version: str
+    prompt_version: str
 
     # Hard cap on ordinance text sent per request (characters, ~4 chars/token)
     ordinance_char_budget: int = 24_000

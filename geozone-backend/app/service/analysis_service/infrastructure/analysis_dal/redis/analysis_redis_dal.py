@@ -7,7 +7,7 @@ from app.core.config import Settings
 from redis.exceptions import RedisError
 import structlog
 from redis.asyncio import Redis
-
+from uuid import UUID
 from app.service.analysis_service.infrastructure.analysis_dal.postgresql.analysis_dal import AnalysisRepository
 
 logger = structlog.get_logger(__name__)
@@ -21,24 +21,19 @@ class AnalysisCacheRepository:
 
 
     @staticmethod
-    def _cache_key(parcel_id: str) -> str:
+    def _cache_key(parcel_id: UUID) -> str:
          return f"geozone:analysis:{settings.prompt_version}:{settings.ordinance_version}:{parcel_id}"
     
-    async def _read_cache(self, parcel_id: str) -> AnalysisEnvelope | None:
+    async def _read_cache(self, parcel_id: UUID) -> AnalysisEnvelope | None:
+           # step 1: grab the cache key
            key = self._cache_key(parcel_id)
            try:
+               # step 2: check if we can get data in the cache based off the cached key.
+               logger.info("Checking cache for cached parcel analysis by the cach key")
                if raw := await self._cache.get(key):
                    return AnalysisEnvelope.model_validate_json(raw)
            except RedisError:
                logger.warning("analysis cache read failed", parcel_id=parcel_id)
-
-        ## review this code tomorrow 
-           payload = await AnalysisRepository._get_analysis(parcel_id, settings.prompt_version,settings.ordinance_version)
-           if payload is None:
-               return None
-           envelope = AnalysisEnvelope.model_validate(payload)
-           await self._write_cache(key, envelope)
-           return envelope
     
     async def _write_cache(self, key: str, envelope: AnalysisEnvelope) -> None:
             try:

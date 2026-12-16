@@ -45,7 +45,7 @@ export default function AOISummary({
 
   const details = [
     {
-      label: "Parcel ID",
+      label: "PID",
       value: selectedParcel.pid,
       icon: Hash,
     },
@@ -72,18 +72,17 @@ export default function AOISummary({
     <Card className="h-full gap-0 overflow-hidden rounded-xl border-white/10 bg-[#111B2B] py-0 text-slate-100 shadow-none">
       <CardHeader className="border-b border-white/10 px-4 py-4">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base font-semibold text-white">
+          <CardTitle className="text-sm font-semibold text-white font-mono">
             Property Overview
           </CardTitle>
           <Button
-            variant="default"
-            className="w-1/2 bg-white text-black font-mono hover:cursor-pointer"
+            variant="secondary"
+            className="w-1/2 bg-white text-black font-mono text-sm hover:cursor-pointer"
             onClick={handleGenerateAnalysis}
             disabled={!parcels || isPending}
           >
             {isPending ? "Analyzing Parcel..." : "Analyze Parcel"}
           </Button>
-          ;
         </div>
 
         <div className="mt-3 flex items-start gap-3">
@@ -96,13 +95,13 @@ export default function AOISummary({
               {selectedParcel.address || "Selected Property"}
             </p>
             <p className="mt-1 text-xs text-slate-400">
-              Parcel ID: {selectedParcel.pid}
+              PID: {selectedParcel.pid}
             </p>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-5 overflow-y-auto p-4">
+      <CardContent className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* Zoning classification */}
         <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.05] p-4">
           <div className="flex items-center gap-2">

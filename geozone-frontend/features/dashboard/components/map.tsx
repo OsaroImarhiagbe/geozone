@@ -150,6 +150,7 @@ export default function Map({ mode = "full" }: MapProps) {
         if (!props) return;
 
         useSelectedParcels.getState().toggle({
+          parcel_id: props.parcel_id,
           pid: String(props.pid),
           address: props.address,
           zone_code: props.zone_code,

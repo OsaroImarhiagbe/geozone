@@ -1,7 +1,7 @@
 /* ----------------------------- types ----------------------------- */
 
 export type GenerateAnalysisParams = {
-  parcelId: string;
+  parcel_id: string;
   signal: AbortSignal;
   onPartial: (data: AnalysisResponse) => void;
 };

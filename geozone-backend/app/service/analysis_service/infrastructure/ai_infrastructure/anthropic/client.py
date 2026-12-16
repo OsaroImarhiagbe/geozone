@@ -5,7 +5,7 @@ from app.core.config import Settings
 settings = Settings()
 
 anthropic_client = AsyncAnthropic(
-    api_key=settings.api_key,
+    api_key=settings.api_key.get_secret_value(),
 )
 
 

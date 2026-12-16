@@ -4,13 +4,11 @@ from app.service.parcels_service.schemas.parcel_schema import (
     ParcelIdStr,
     ParcelMetadata
     )
-
-
 from app.exceptions.base import NotFoundError, InvalidFormatError
-
+from uuid import UUID
 import structlog
 
-logger = structlog.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 class ParcelsService:
     """
@@ -18,7 +16,7 @@ class ParcelsService:
     """
 
     def __init__(self,repo: ParcelsRepository):
-        self.__repo = repo
+        self._repo = repo
 
     async def get_parcels(self,bbox:ParcelQuery) -> str:
         """
@@ -36,11 +34,9 @@ class ParcelsService:
                 NotFoundErrorr: If `user_id` is not a positive integer.
                 AnalysisNotFoundError: If no analysis for the given parcel by its `parcel_id`.
         """
-        features = await self.__repo.get_parcels_geojson(bbox)
-
+        features = await self._repo.get_parcels_geojson(bbox)
         if not features:
             raise ValueError("Feature not found")
-
         return features
 
     async def get_parcel_by_id(self,pid:ParcelIdStr) -> ParcelIdStr:
@@ -49,19 +45,16 @@ class ParcelsService:
         """
 
         # Add a logger here
-
         # step 1: grab the parcel by the id and return it
-        parcel_pid = await self.__repo.get_parcel_by_id(pid)
-
+        parcel_pid = await self._repo.get_parcel_by_id(pid)
         #step 2: if we can't find the parcel by the pid return Not Found Error
         if parcel_pid is None:
             logger.warning(f"{pid} not found!")
             raise NotFoundError(f"{pid} not found!")
-
         #step 3: return parcel pid if we found the parcel
         return parcel_pid
 
-    async def get_parcel_metrics_and_facts(self,parcel_pid:ParcelIdStr) -> ParcelMetadata:
+    async def get_parcel_metrics_and_facts(self,parcel_pid:UUID) -> ParcelMetadata:
 
         """
         Based on the parcel_id gather the corresponding metrics for that parcel. Return in
@@ -72,7 +65,7 @@ class ParcelsService:
         parcelPID = await self.get_parcel_by_id(pid=parcel_pid)
 
         #step 2: grab zoning,heights, historic,and parking metrics compare them with parcel coorindates
-        metric = await self.__repo.get_parcel_information(pid=parcelPID)
+        metric = await self._repo.get_parcel_information(pid=parcelPID)
 
         # step 3: raise Not Found Error if metric can not be gather, might be raising wrong error
         if metric is None:
@@ -83,7 +76,18 @@ class ParcelsService:
 
     
     async def get_sections_for_parcel(self,tags: list[str], ordinance_version: str):
-        pass
+
+        # step 1: query the database to get the corresponding sections
+        logger.info("check databsase for the corresponding sections")
+        sections = await self._repo.get_sections(tags,ordinance_version)
+
+        if not sections:
+            logger.warning("No sections were found.")
+            raise NotFoundError("No sections has been found")
+
+        return sections
+
+     
 
 
         

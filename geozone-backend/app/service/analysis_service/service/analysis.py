@@ -111,27 +111,34 @@ class AnalysisService:
         """
               Prepare AI analysis for a given parcel
            
-                 Calls Parcel Servivceto grab the metrics and facts of the given parcel
+                 Calls Parcel Servivce to grab the metrics and facts of the given parcel by the parcel_id
            
                  Args:
-                       request Analysis Request contains pid and parcel_id
-           
+                       request Analysis Request contains parcel_id which is UUID type
                  Returns:
                        A prompt that would be sent to the LLM
-           
                  Raises:
                        NotFoundErrorr: If the metric or facts can not be generated for the given parcel.
         """
-        # step 1: check cache to see if we already have an analysis for this parcel
-        if cached := await self._cache._read_cache(request.parcel_id):
+        # step 1: check cache to see if we already have an analysis for this parcel in the cache
+        logger.info("Analysis Service: Checking cache for a save parcel analysis",parcel_id=request.parcel_id)
+        cached = await self._cache._read_cache(request.parcel_id)
+        if cached:
             meta = cached.meta.model_copy(update={"cached": True})
             return PreparedAnalysis(envelope=cached.model_copy(update={"meta": meta}))
-         
+
+        # step 2: if there is no analysis in the cache check the database and write to cache if we have it
+        analysis  = await self._repo._get_analysis(request.parcel_id,settings.prompt_version,settings.ordinance_version)
+        if analysis:
+            envelope = AnalysisEnvelope.model_validate(analysis)
+            key = self._cache._cache_key(request.parcel_id)
+            await self._cache._write_cache(key, envelope)
+            return envelope        
         #step 2: call parcel service to get metrics and facts of the given parcel
-        parcel_metric = await self._parcel_service.get_parcel_metrics_and_facts(parcel_pid=request.pid)
+        parcel_metric = await self._parcel_service.get_parcel_metrics_and_facts(parcel_pid=request.parcel_id)
         # step 3: if no metric can be generated raise custom error
         if parcel_metric is None: # might be returning wrong error
-            logger.warning("Analysis Service: parcel metric not found",parcel_metri=parcel_metric)
+            logger.warning("Analysis Service: parcel metric not found",parcel_metric=parcel_metric)
             raise NotFoundError('No metrics for this parcel')
 
         facts = ParcelFacts.from_row(parcel_metric)

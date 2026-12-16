@@ -1,31 +1,23 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
-
-
 from uuid import UUID
 from app.service.analysis_service.api.dependencies.dependencies import get_analysis_service_dependency
-
 from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest, StreamEvent
 from app.middleware.dependencies import get_authenticated_user_dependency
-
-
-
 from app.exceptions.base import (
     InvalidFormatError,
     NotFoundError,
     AnalysisNotFoundError,
 )
-
 from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest
+import json
+from typing import AsyncIterator
+from pydantic import BaseModel
+import structlog
 
 
 router = APIRouter(tags=["analysis"])
-
-import json
-from typing import AsyncIterator
-
-
-from pydantic import BaseModel
+logger = structlog.get_logger(__name__)
 
 
 
@@ -82,7 +74,6 @@ async def save_analysis():
 
 @router.post('/parcels',response_class=StreamingResponse)
 async def analyze_parcel(
-    authenticated_user:get_authenticated_user_dependency,
     request:AnalysisRequest,
     analysis_service: get_analysis_service_dependency,
     ):
@@ -104,7 +95,7 @@ async def analyze_parcel(
                 AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
    """
     try:
-        # send parcel_id to analysis service
+        logger.info("Starting API request to prepare parcel analysis")
         prepared = await analysis_service.prepare_analysis(request)
     except InvalidFormatError as e:
         raise HTTPException(

@@ -1,16 +1,16 @@
 import { GenerateAnalysisParams } from "../types/type";
 import { parse } from "partial-json";
 import { apiClient } from "@/api/apiClient";
-
+import axios from "axios";
 export const AnalysisService = {
   generateParcelAnalysis: async ({
-    parcelId,
+    parcel_id,
     signal,
     onPartial,
   }: GenerateAnalysisParams) => {
-    const response = await apiClient.post<ReadableStream<BufferSource>>(
-      "/analysis/parcels",
-      { parcelId },
+    const response = await axios.post<ReadableStream<BufferSource>>(
+      "http://localhost:8000/api/v1/analysis/parcels",
+      { parcel_id },
       {
         adapter: "fetch",
         responseType: "stream",

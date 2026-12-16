@@ -4,21 +4,24 @@ import { AnalysisService } from "../service/analysis";
 import { AnalysisResponse } from "../types/type";
 
 type GenerateVariables = {
-  parcelId: string;
+  parcel_id: string;
   signal: AbortSignal;
 };
 
 export function useParcelAnalysis(onPartial: (p: AnalysisResponse) => void) {
   return useMutation({
     mutationKey: ["parcel-analysis"],
-    mutationFn: async ({ parcelId, signal }: GenerateVariables) => {
+    mutationFn: async ({ parcel_id, signal }: GenerateVariables) => {
       const response = await AnalysisService.generateParcelAnalysis({
-        parcelId,
+        parcel_id,
         signal,
         onPartial,
       });
 
       return response;
+    },
+    onError: (error) => {
+      console.error(`Error Getting Analysis: ${error}`);
     },
     retry: false, //avoid paying for duplicate generations
   });

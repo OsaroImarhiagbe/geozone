@@ -97,15 +97,13 @@ class AuthService:
         
               Args:
                     request: Register Request.
-                   
               Returns:
                     A analysis for parcel from cache or database
-        
               Raises:
                     UserExistsErrorr: if a user by `email` already exists.
-                    AnalysisNotFoundError: If no active analysis for a parcel matches the given `parcel_id`.
         """
         # Step 1: verify if user with email already exists in database
+        logger.info("Checking if a user email exists in the database.")
         exisiting_user = await self._repo.grab_user_by_email(email=request.email)
         if exisiting_user:
             logger.warning(f"Auth Service: user with email:{request.email} already exits ")
@@ -113,6 +111,7 @@ class AuthService:
         # step 2: if user with the email does not exists we will hashed user password.
         hashed_password = self._generate_hashed_password(request.password.get_secret_value())
         # step 3: create the user within the db,.
+        logger.info("Creating a user in the database.")
         new_user = await self._repo.create_user(request,hashed_password)
         logger.info(f"user with id:{new_user.id} has been created")
         #step 4: create the access token expiry in minutes

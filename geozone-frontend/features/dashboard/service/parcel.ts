@@ -20,7 +20,6 @@ export const ParcelService = {
         },
       },
     );
-    console.log("parcel server respose:", response);
     return JSON.parse(response.data) as ParcelFeatureCollection;
   },
 };

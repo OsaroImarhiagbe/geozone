@@ -17,7 +17,6 @@ DISCLAIMER = (
 
 class AnalysisRequest(BaseModel):
     parcel_id: UUID
-    pid: ParcelIdStr
 
 class AnalysisPrompt(BaseModel):  # already in your schema file, keep yours
     system: str
