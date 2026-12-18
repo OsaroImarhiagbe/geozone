@@ -5,19 +5,30 @@ export type GenerateAnalysisParams = {
   signal: AbortSignal;
   onPartial: (data: AnalysisResponse) => void;
 };
-export type Citation = { id: string; section: string; quote?: string | null };
+// Analysis types. Match the backend AnalysisEnvelope (status, facts, flags, analysis, meta, disclaimer).
+export type Citation = { id: string; section: string; title?: string | null };
+
+type UseItem = { use: string; note?: string | null; citation_ids: string[] };
 type Standard = {
   label: string;
   value: string;
   explanation: string;
   citation_ids: string[];
 };
-type UseItem = { use: string; note?: string | null; citation_ids: string[] };
-type OverlayEffect = {
-  overlay: string;
+type Constraint = { title: string; detail: string; citation_ids: string[] };
+type NextStep = { action: string; reason: string };
+
+export type Overlay = {
+  layer: "height" | "historic" | "parking";
   name: string;
-  what_it_means: string;
-  citation_ids: string[];
+  overlap_pct: number;
+};
+
+export type Rezoning = {
+  adopted_date: string;
+  from_zone: string | null;
+  to_zone: string | null;
+  has_proffer: boolean;
 };
 
 export type ParcelFacts = {
@@ -26,38 +37,45 @@ export type ParcelFacts = {
   zone_code: string;
   zone_description: string | null;
   lot_area_sqft: number;
-  height_district: string | null;
-  historic_district: string | null;
-  parking_district: string | null;
-  last_amendment: {
-    adopted_date: string;
-    from_zone: string;
-    to_zone: string;
-    has_proffer?: boolean;
-  } | null;
+  overlays: Overlay[];
+  rezoning: Rezoning | null;
+};
+
+export type Flag = {
+  code: string;
+  severity: "info" | "warning";
+  message: string;
 };
 
 export type AnalysisContent = {
   summary: string;
-  permitted_uses: UseItem[];
-  conditional_uses: UseItem[];
-  prohibited_uses: UseItem[];
-  development_standards: Standard[];
-  overlay_effects: OverlayEffect[];
-  zoning_history: string | null;
-  next_steps: string[];
-  open_questions: string[];
   confidence: "high" | "medium" | "low";
+  uses: {
+    permitted: UseItem[];
+    conditional: UseItem[];
+    prohibited: UseItem[];
+  };
+  development_standards: Standard[];
+  constraints: Constraint[];
+  next_steps: NextStep[];
+  open_questions: string[];
   citations: Citation[];
 };
 
 export type AnalysisResponse = {
+  status: "ok" | "insufficient_data";
   facts: ParcelFacts;
-  analysis: AnalysisContent;
-  prompt_version: string;
-  generated_at: string;
+  flags: Flag[];
+  analysis: AnalysisContent | null; // null when status is "insufficient_data"
+  meta: {
+    cached: boolean;
+    generated_at: string;
+    model: string;
+    prompt_version: string;
+    ordinance_version: string;
+  };
+  disclaimer: string;
 };
-
 export type BuildOption = {
   use: string;
   status: "permitted" | "conditional" | "prohibited";

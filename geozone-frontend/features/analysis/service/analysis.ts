@@ -2,6 +2,7 @@ import { GenerateAnalysisParams } from "../types/type";
 import { parse } from "partial-json";
 import { apiClient } from "@/api/apiClient";
 import axios from "axios";
+
 export const AnalysisService = {
   generateParcelAnalysis: async ({
     parcel_id,

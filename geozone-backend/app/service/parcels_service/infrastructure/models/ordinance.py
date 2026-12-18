@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Index, String, UniqueConstraint, text, func
+from sqlalchemy import (DateTime, Index, String, UniqueConstraint, text, func)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 

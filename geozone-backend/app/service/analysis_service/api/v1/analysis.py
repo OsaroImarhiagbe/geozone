@@ -9,6 +9,7 @@ from app.exceptions.base import (
     NotFoundError,
     AnalysisNotFoundError,
 )
+
 from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest
 import json
 from typing import AsyncIterator
@@ -38,7 +39,8 @@ async def to_sse(events: AsyncIterator[StreamEvent]) -> AsyncIterator[str]:
 async def get_analysis(
    authenticated_user:get_authenticated_user_dependency,
    parcel_id:UUID,
-   analysis_service:get_analysis_service_dependency):
+   analysis_service: get_analysis_service_dependency
+   ):
    """
    Calls analysis serive to grab analysis of a parcel by its id.
 

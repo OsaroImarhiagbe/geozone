@@ -70,7 +70,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </div>
 
           <span className="font-mono text-xl font-bold tracking-tight text-slate-50">
-            Civicly AI
+            Munora
           </span>
         </div>
       </SidebarHeader>

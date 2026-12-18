@@ -163,7 +163,7 @@ export default function DashboardScreen() {
         <section>
           <div className="mb-3">
             <h2 className="text-base font-semibold text-white">
-              Explore GeoZone
+              Explore Munora
             </h2>
           </div>
 
