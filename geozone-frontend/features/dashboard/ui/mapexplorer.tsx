@@ -128,6 +128,8 @@ export default function MapExplorerPage() {
         parcel_id: selectedParcel?.parcel_id ?? "",
         signal: controller.signal,
       });
+      setIsAnalysisOpen(true);
+      setIsSummaryOpen(false);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         return;
@@ -249,45 +251,46 @@ export default function MapExplorerPage() {
       )}
 
       {/* AI Analysis panel */}
-      {isAnalysisOpen && (
-        <section
-          aria-label="AI parcel analysis"
-          className="fixed bottom-3 left-3 right-3 z-20
+      {isAnalysisOpen ||
+        (isPending && (
+          <section
+            aria-label="AI parcel analysis"
+            className="fixed bottom-3 left-3 right-3 z-20
             sm:bottom-5 sm:left-auto sm:right-5
             flex w-[min(540px,calc(100vw-1.5rem))]
             flex-col overflow-hidden rounded-xl border
             bg-[#111B2B] shadow-2xl backdrop-blur-md
             transition-[height] duration-200
             sm:bottom-5 sm:right-5 h-[min(70dvh,680px)]"
-        >
-          <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Bot className="h-4 w-4 text-primary" />
-              <h2 className="text-sm font-semibold text-white font-mono">
-                Parcel Analysis
-              </h2>
+          >
+            <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Bot className="h-4 w-4 text-primary" />
+                <h2 className="text-sm font-semibold text-white font-mono">
+                  Parcel Analysis
+                </h2>
+              </div>
+
+              <Button
+                size="icon"
+                variant="default"
+                className="h-8 w-8 hover:cursor-pointer"
+                aria-label="Close AI analysis"
+                onClick={() => setIsAnalysisOpen(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
 
-            <Button
-              size="icon"
-              variant="default"
-              className="h-8 w-8 hover:cursor-pointer"
-              aria-label="Close AI analysis"
-              onClick={() => setIsAnalysisOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <AnalysisChat
-              analysis={analysis}
-              isPending={isPending}
-              error={error}
-            />
-          </div>
-        </section>
-      )}
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <AnalysisChat
+                analysis={analysis}
+                isPending={isPending}
+                error={error}
+              />
+            </div>
+          </section>
+        ))}
     </main>
   );
 }

@@ -55,7 +55,6 @@ class Zoning(Base):
         doc="amendment for the zone",
         comment="amendemnt for the zone"
     )
-
     shape_area:Mapped[float] = mapped_column(
         Float, 
         nullable=True,

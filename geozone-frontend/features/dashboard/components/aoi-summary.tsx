@@ -7,7 +7,7 @@ import {
   Hash,
   MapPinned,
 } from "lucide-react";
-
+import { Spinner } from "@/components/ui/spinner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -81,7 +81,8 @@ export default function AOISummary({
             onClick={handleGenerateAnalysis}
             disabled={!parcels || isPending}
           >
-            {isPending ? "Analyzing Parcel..." : "Analyze Parcel"}
+            {isPending && <Spinner />}
+            {isPending ? "Analyzing...." : "Analyze Parcel"}
           </Button>
         </div>
 

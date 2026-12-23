@@ -6,3 +6,4 @@ from app.service.parcels_service.infrastructure.models.historic_district import 
 from app.service.parcels_service.infrastructure.models.zoning_land_use_codes import ZoningLandUseCode
 from app.service.parcels_service.infrastructure.models.zoning import Zoning
 from app.service.parcels_service.infrastructure.models.ordinance import OrdinanceSection
+from app.service.parcels_service.infrastructure.models.parking_districits import ParkingDistricts

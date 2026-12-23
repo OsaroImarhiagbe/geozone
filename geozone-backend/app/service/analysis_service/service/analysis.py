@@ -130,7 +130,8 @@ class AnalysisService:
             return PreparedAnalysis(envelope=envelope)     
 
         #step 2: call parcel service to get metrics and facts of the given parcel
-        parcel_metric = await self._parcel_service.get_parcel_metrics_and_facts(parcel_pid=request.parcel_id)
+        logger.info("Analysis Service: grabbing parcel metric by id",parcel_id=request.parcel_id)
+        parcel_metric = await self._parcel_service.get_parcel_metrics_and_facts(parcel_id=request.parcel_id)
         # step 3: if no metric can be generated raise custom error
         if parcel_metric is None: # might be returning wrong error
             logger.warning("Analysis Service: parcel metric not found",parcel_metric=parcel_metric)
@@ -139,6 +140,7 @@ class AnalysisService:
         facts = ParcelFacts.from_row(parcel_metric)
         flags = self.compute_flags(facts)
 
+        logger.info("Analysis Service: getting sections for the parcel")
         found = await self._parcel_service.get_sections_for_parcel(self._section_tags(facts), settings.ordinance_version)
         if not found:
             # Not cached, so it fixes itself once the ordinance text is loaded.

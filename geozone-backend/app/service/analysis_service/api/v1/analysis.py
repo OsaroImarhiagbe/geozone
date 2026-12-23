@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from uuid import UUID
-from app.service.analysis_service.api.dependencies.dependencies import get_analysis_service_dependency
+from app.service.analysis_service.api.dependencies.dependencies import AnalysisServiceDependency
 from app.service.analysis_service.schemas.analysis_schema import AnalysisRequest, StreamEvent
 from app.middleware.dependencies import get_authenticated_user_dependency
 from app.exceptions.base import (
@@ -39,7 +39,7 @@ async def to_sse(events: AsyncIterator[StreamEvent]) -> AsyncIterator[str]:
 async def get_analysis(
    authenticated_user:get_authenticated_user_dependency,
    parcel_id:UUID,
-   analysis_service: get_analysis_service_dependency
+   analysis_service: AnalysisServiceDependency
    ):
    """
    Calls analysis serive to grab analysis of a parcel by its id.
@@ -77,7 +77,7 @@ async def save_analysis():
 @router.post('/parcels',response_class=StreamingResponse)
 async def analyze_parcel(
     request:AnalysisRequest,
-    analysis_service: get_analysis_service_dependency,
+    analysis_service: AnalysisServiceDependency,
     ):
     """
        Calls analysis serive to grab analysis of a parcel by its id.

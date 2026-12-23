@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import Literal,Optional,Annotated
 from pydantic import BaseModel,Field, ConfigDict
-
+from uuid import UUID
 from datetime import datetime
 
 ParcelIdStr = Annotated[str, Field(pattern=r"^\d{3}\.\d{2}-\d{2}-\d{2}(?:\.\d+)?$")]
@@ -97,7 +97,7 @@ class ParcelMetadata(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    parcel_id: int                              # p.id (never null: it's the WHERE key)
+    parcel_id: UUID                              # p.id (never null: it's the WHERE key)
     zone_code: str | None = None         # p.zone_code
     address: str | None = None
     lot_area_sqft: float | None = None        # ST_Area(p.geom)
@@ -121,6 +121,8 @@ class OverlayMatch(BaseModel):
     layer: Literal["height", "historic", "parking", "paid_parking"]
     name: str | None = None
     overlap_pct: float | None = Field(None, ge=0, le=100)
+
+    
 class ParcelFacts(BaseModel):
     parcel_id: int
     address: str | None = None

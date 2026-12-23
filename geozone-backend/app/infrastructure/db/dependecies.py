@@ -43,11 +43,21 @@ async def get_anon_db() -> AsyncGenerator[AsyncSession,None]:
              finally:
                  await session.close()
 
-async def get_db(current_user = Depends(get_authenticated_user)) -> AsyncGenerator[AsyncSession, None]:
-     session_factory = AuthSessionLocal if current_user else AnonSessionLocal
 
-     async with session_factory as session:
-          yield session
+async def get_db_for_request(current_user=Depends(get_authenticated_user)) -> AsyncGenerator[AsyncSession, None]:
+
+    if current_user:
+        async for db in get_auth_db():
+            yield db
+    else:
+        async for db in get_anon_db():
+            yield db
+
+# async def get_db(current_user = Depends(get_authenticated_user)) -> AsyncGenerator[AsyncSession, None]:
+#      session_factory = AuthSessionLocal if current_user else AnonSessionLocal
+
+#      async with session_factory as session:
+#           yield session
 
     # async with AsyncSessionLocal() as session:
     #     try:

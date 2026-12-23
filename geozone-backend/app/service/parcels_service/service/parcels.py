@@ -10,6 +10,7 @@ import structlog
 
 logger = structlog.get_logger(__name__)
 
+
 class ParcelsService:
     """
     Service handles zoning for the AOI
@@ -39,39 +40,38 @@ class ParcelsService:
             raise ValueError("Feature not found")
         return features
 
-    async def get_parcel_by_id(self,pid:ParcelIdStr) -> ParcelIdStr:
+    async def get_parcel_by_id(self,parcel_id:UUID) -> str | None:
         """
         Service layer function to grab a parcel by the its pid (parcel_id)
         """
-
-        # Add a logger here
         # step 1: grab the parcel by the id and return it
-        parcel_pid = await self._repo.get_parcel_by_id(pid)
+        logger.info("Parcel Service: grabbing parcel by id", parcel_id=parcel_id)
+        parcel_pid = await self._repo.get_parcel_by_id(parcel_id=parcel_id)
         #step 2: if we can't find the parcel by the pid return Not Found Error
         if parcel_pid is None:
-            logger.warning(f"{pid} not found!")
-            raise NotFoundError(f"{pid} not found!")
+            logger.warning("Parcel Service: parcel not found!",parcel_id=parcel_id)
+            raise NotFoundError(f"{parcel_id} not found!")
         #step 3: return parcel pid if we found the parcel
+        logger.info("Parcel Service: Returning parcel id",parcel_id=parcel_id)
         return parcel_pid
 
-    async def get_parcel_metrics_and_facts(self,parcel_pid:UUID) -> ParcelMetadata:
+    async def get_parcel_metrics_and_facts(self,parcel_id:UUID) -> ParcelMetadata:
 
         """
         Based on the parcel_id gather the corresponding metrics for that parcel. Return in
         JSON format.
         """
-
         # step 1: grab the parcel by the
-        parcelPID = await self.get_parcel_by_id(pid=parcel_pid)
-
+        logger.info("Parcel Service: getting parcel by id",parcel_id=parcel_id)
+        parcelID = await self.get_parcel_by_id(parcel_id=parcel_id)
         #step 2: grab zoning,heights, historic,and parking metrics compare them with parcel coorindates
-        metric = await self._repo.get_parcel_information(pid=parcelPID)
-
+        logger.info("Parcel Service: geting parcel metric by id",parcel_id=parcel_id)
+        metric = await self._repo.get_parcel_information(parcel_id=parcelID)
         # step 3: raise Not Found Error if metric can not be gather, might be raising wrong error
         if metric is None:
-            logger.warning('Parcel Service: metric could not be compounded')
-            raise NotFoundError(f"{parcel_pid} metric could not be compounded!")
-
+            logger.warning('Parcel Service: metric could not be compounded',parcel_id=parcel_id)
+            raise NotFoundError(f"{parcel_id} metric could not be compounded!")
+        logger.info("Parcel Service: returning parcel metric",parcel_id=parcel_id)
         return metric
 
     
@@ -80,7 +80,6 @@ class ParcelsService:
         # step 1: query the database to get the corresponding sections
         logger.info("check databsase for the corresponding sections")
         sections = await self._repo.get_sections(tags,ordinance_version)
-
         if not sections:
             logger.warning("No sections were found.")
             raise NotFoundError("No sections has been found")
