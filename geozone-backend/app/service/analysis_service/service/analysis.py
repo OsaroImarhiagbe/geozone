@@ -25,14 +25,11 @@ from app.service.analysis_service.schemas.analysis_schema import (
     ParcelFacts,
     PreparedAnalysis,
     StreamEvent,
+    OrdinanceSectionRead,
+    AnalysisPrompt
 )
 from html import escape
-from app.service.analysis_service.schemas.analysis_schema import (
-    AnalysisPrompt,
-    Flag,
-    OrdinanceSectionRead,
-    ParcelFacts,
-)
+
 
 from app.service.analysis_service.service.grounding import ground_analysis
 from app.service.parcels_service.service.parcels import ParcelsService
@@ -131,13 +128,13 @@ class AnalysisService:
 
         #step 2: call parcel service to get metrics and facts of the given parcel
         logger.info("Analysis Service: grabbing parcel metric by id",parcel_id=request.parcel_id)
-        parcel_metric = await self._parcel_service.get_parcel_metrics_and_facts(parcel_id=request.parcel_id)
+        parcel_facts = await self._parcel_service.get_parcel_metrics_and_facts(parcel_id=request.parcel_id)
         # step 3: if no metric can be generated raise custom error
-        if parcel_metric is None: # might be returning wrong error
-            logger.warning("Analysis Service: parcel metric not found",parcel_metric=parcel_metric)
+        if parcel_facts is None: # might be returning wrong error
+            logger.warning("Analysis Service: parcel metric not found",parcel_facts=parcel_facts)
             raise NotFoundError('No metrics for this parcel')
 
-        facts = ParcelFacts.from_row(parcel_metric)
+        facts = ParcelFacts.from_row(parcel_facts)
         flags = self.compute_flags(facts)
 
         logger.info("Analysis Service: getting sections for the parcel")

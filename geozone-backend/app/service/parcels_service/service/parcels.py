@@ -2,7 +2,7 @@ from app.service.parcels_service.infrastructure.parcels_dal.postgresql.parcels_d
 from app.service.parcels_service.schemas.parcel_schema import (
     ParcelQuery,
     ParcelIdStr,
-    ParcelMetadata
+    ParcelFacts
     )
 from app.exceptions.base import NotFoundError, InvalidFormatError
 from uuid import UUID
@@ -55,8 +55,7 @@ class ParcelsService:
         logger.info("Parcel Service: Returning parcel id",parcel_id=parcel_id)
         return parcel_pid
 
-    async def get_parcel_metrics_and_facts(self,parcel_id:UUID) -> ParcelMetadata:
-
+    async def get_parcel_metrics_and_facts(self,parcel_id:UUID) -> ParcelFacts:
         """
         Based on the parcel_id gather the corresponding metrics for that parcel. Return in
         JSON format.

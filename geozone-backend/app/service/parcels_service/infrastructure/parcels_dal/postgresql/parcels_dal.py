@@ -7,7 +7,10 @@ from app.service.analysis_service.schemas.analysis_schema import (
     OrdinanceSectionIn,
     OrdinanceSectionRead,
 )
-from app.service.parcels_service.schemas.parcel_schema import (ParcelQuery,ParcelMetadata,ParcelIdStr)
+from app.service.parcels_service.schemas.parcel_schema import (
+    ParcelQuery,
+    ParcelFacts,
+)
 from app.service.parcels_service.infrastructure.models import OrdinanceSection
 import structlog
 from app.core.config import Settings
@@ -66,7 +69,7 @@ class ParcelsRepository:
         logger.info("return parcel with id", parcel_id=parcel_id)
         return result.scalar_one_or_none()
 
-    async def get_parcel_information(self,parcel_id:UUID) -> ParcelMetadata | None:
+    async def get_parcel_information(self,parcel_id:UUID) -> ParcelFacts | None:
         sql = text("""
             SELECT
                 p.parcel_id,
@@ -128,7 +131,7 @@ class ParcelsRepository:
         result = await self._db.execute(sql, {"parcel_id": parcel_id, "srid": settings.srid})
         row = result.mappings().first()   # None if no parcel -> raise NotFoundError
 
-        return ParcelMetadata.model_validate(row) if row is not None else None
+        return ParcelFacts.model_validate(row) if row is not None else None
 
     async def get_sections(self, tags: list[str], ordinance_version: str | None) -> list[OrdinanceSectionRead]:
         sql = text("""
@@ -150,14 +153,14 @@ class ParcelsRepository:
         result = rows.scalar_one_or_none()
         return [OrdinanceSectionRead.model_validate(r, from_attributes=True) for r in result]
 
-    async def upsert_many(self, items: list[OrdinanceSectionIn]) -> None:
-        stmt = insert(OrdinanceSection).values([i.model_dump() for i in items])
-        stmt = stmt.on_conflict_do_update(
-            index_elements=["number", "ordinance_version"],
-            set_={c: getattr(stmt.excluded, c) for c in ("title", "article", "text", "applies_to", "source_url")},
-        )
+    # async def upsert_many(self, items: list[OrdinanceSectionIn]) -> None:
+    #     stmt = insert(OrdinanceSection).values([i.model_dump() for i in items])
+    #     stmt = stmt.on_conflict_do_update(
+    #         index_elements=["number", "ordinance_version"],
+    #         set_={c: getattr(stmt.excluded, c) for c in ("title", "article", "text", "applies_to", "source_url")},
+    #     )
 
-        await self._db.execute(stmt)
+    #     await self._db.execute(stmt)
 
 
     #    async def get_sections(self, tags: list[str], ordinance_version: str) -> list[OrdinanceSectionRead]:

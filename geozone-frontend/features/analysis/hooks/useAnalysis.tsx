@@ -27,8 +27,13 @@ export function useParcelAnalysis(onPartial: (p: AnalysisResponse) => void) {
           position: "top-right",
         });
       }
-      if (error.response?.status == 500) {
-        toast.error("Error Grabbing Analysis try again later", {
+      if (error.response?.status === 500) {
+        toast.error("Error Grabbing Analysis Try Again Later", {
+          position: "top-right",
+        });
+      }
+      if (error) {
+        toast.error("Error", {
           position: "top-right",
         });
       }

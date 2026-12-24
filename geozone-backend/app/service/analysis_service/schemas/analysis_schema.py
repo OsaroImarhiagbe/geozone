@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import Any, Literal, Mapping, NamedTuple
 
 from pydantic import BaseModel, Field
-
+from app.service.parcels_service.schemas.parcel_schema import OverlayMatch
 from uuid import UUID
 
 from app.service.parcels_service.schemas.parcel_schema import ParcelIdStr
@@ -38,10 +38,10 @@ class OrdinanceSectionIn(OrdinanceSectionRead):
 
 
 # --------------------------- facts (SQL, never the LLM) ---------------------------
-class Overlay(BaseModel):
-    layer: Literal["height", "historic", "parking"]
-    name: str
-    overlap_pct: float
+# class Overlay(BaseModel):
+#     layer: Literal["height", "historic", "parking"]
+#     name: str
+#     overlap_pct: float
 
 
 class Rezoning(BaseModel):
@@ -57,34 +57,34 @@ class ParcelFacts(BaseModel):
     zone_code: str
     zone_description: str | None
     lot_area_sqft: float
-    overlays: list[Overlay] = Field(default_factory=list)
+    overlays: list[OverlayMatch] = Field(default_factory=list)
     rezoning: Rezoning | None = None
 
     @classmethod
     def from_row(cls, row: Mapping[str, Any]) -> "ParcelFacts":
         """Build facts from the parcel SQL row (the version that returns `overlays` as JSON)."""
-        overlays = row["overlays"]
+        overlays = row.overlays
         if isinstance(overlays, str):  # asyncpg returns json_agg as text
             overlays = json.loads(overlays)
         rezoning = None
-        if row["adopted_date"]:
+        if row.adopted_date:
             rezoning = Rezoning(
-                adopted_date=row["adopted_date"],
-                from_zone=row["from_zone"],
-                to_zone=row["to_zone"],
-                has_proffer=bool(row["has_proffer"]),
+                adopted_date=row.adopted_date,
+                from_zone=row.from_zone,
+                to_zone=row.to_zone,
+                has_proffer=None,
             )
         return cls(
-            parcel_id=str(row["parcel_id"]),
-            address=row["address"],
-            zone_code=row["zone_code"],
-            zone_description=row["zone_description"],
-            lot_area_sqft=row["lot_area_sqft"],
+            parcel_id=str(row.parcel_id),
+            address=row.address,
+            zone_code=row.zone_code,
+            zone_description=row.zone_description,
+            lot_area_sqft=row.lot_area_sqft,
             overlays=overlays or [],
             rezoning=rezoning,
         )
 
-
+# bool(row.has_proffer)
 # --------------------------- flags (deterministic) ---------------------------
 class Flag(BaseModel):
     code: str

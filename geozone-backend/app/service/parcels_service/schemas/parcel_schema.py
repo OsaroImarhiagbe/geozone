@@ -92,15 +92,20 @@ class ParcelResponse(BaseModel):
     data: ParcelFeatureCollection
 
 
+
 class ParcelMetadata(BaseModel):
     """One row returned by the parcel + overlay lookup query."""
 
     model_config = ConfigDict(from_attributes=True)
 
     parcel_id: UUID                              # p.id (never null: it's the WHERE key)
-    zone_code: str | None = None         # p.zone_code
+    pid:ParcelIdStr
     address: str | None = None
-    lot_area_sqft: float | None = None        # ST_Area(p.geom)
+    zone_code: str | None = None         # p.zone_code
+    zone_description: str | None
+    odinance: str | None
+    lot_area_sqft: float | None = None       # ST_Area(p.geom)
+    overlays: None
     height_district: str | None = None   # hd.name, NULL if no intersecting polygon
     historic_district: str | None = None # hist.name, NULL if no intersecting polygon
     parking_district: str | None = None  # pk.name, NULL if no intersecting polygon
@@ -122,26 +127,16 @@ class OverlayMatch(BaseModel):
     name: str | None = None
     overlap_pct: float | None = Field(None, ge=0, le=100)
 
-    
+
 class ParcelFacts(BaseModel):
-    parcel_id: int
+    parcel_id: UUID
+    pid: str | None
     address: str | None = None
     zone_code: str | None = None
     zone_description: str | None = None
     lot_area_sqft: float | None = None
     overlays: list[OverlayMatch] = Field(default_factory=list)
+    adopted_date: datetime | None
+    from_zone:str | None
+    to_zone: str | None
     rezoning: RezoningInfo | None = None
-
-
-# class RezoningInfo(BaseModel):
-#     ordinance_number: int
-#     adopted_date: date | None = None
-#     from_zone: str | None = None
-#     to_zone: str | None = None
-#     has_proffer: bool = False
-
-
-# class OverlayMatch(BaseModel):
-#     layer: Literal["height", "historic", "parking", "paid_parking"]
-#     name: str | None = None
-#     overlap_pct: float | None = Field(None, ge=0, le=100)  # share of parcel covered
